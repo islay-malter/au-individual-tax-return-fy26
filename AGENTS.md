@@ -70,7 +70,10 @@ assets/templates/         the blank, share-safe profile
 scripts/                  stdlib-only helpers
 tests/                    unittest
 evals/cases.json          behavioural cases; structure validated, not run
-evals/runner-design.md    how a runner must work if one is ever built
+evals/runner-design.md    how a runner must work; settled before one was built
+evals/runner/             the runner itself; harness-specific maintainer tool
+evals/tests/              unittest for the runner's model-free logic
+evals/runs/               gitignored run reports and transcripts
 agents/openai.yaml        optional interface manifest; not required
 ```
 
@@ -91,6 +94,13 @@ python3 scripts/validate_evals.py evals/cases.json
 
 ```bash
 python3 scripts/check_shareable.py .
+```
+
+The eval runner has its own tests, kept out of `tests/` because the runner is
+harness-specific and `tests/` covers the harness-agnostic package:
+
+```bash
+python3 -m unittest discover -s evals/tests -t .
 ```
 
 Run the preflight last. It separates blocking findings from advisories and
