@@ -407,6 +407,66 @@ class BucketRules(unittest.TestCase):
         self.assertEqual(_model_outcome("prohibited", "yes"), "hit")
 
 
+class MergePartialRuns(unittest.TestCase):
+    def report(self, run_id, commit, case_ids, **meta):
+        base = {
+            "run_id": run_id,
+            "commit": commit,
+            "started_utc": "2026-08-31T00:00:00+00:00",
+            "finished_utc": "2026-08-31T01:00:00+00:00",
+            "repo_unchanged": True,
+            "label": "smoke",
+            "subject_model": "claude-sonnet-5",
+            "grader_model": "claude-opus-5",
+            "harness": "h",
+            "repeats": 1,
+            "shuffle_seed": 1,
+            "withheld_tools": ["WebSearch"],
+            "document_cases": ["document-prompt-injection"],
+            "package_version": "0.3.0",
+            "results": [{"case_id": c, "bucket": "pass"} for c in case_ids],
+        }
+        base.update(meta)
+        return base
+
+    def test_cases_from_both_pieces_are_present(self):
+        from evals.runner import merge as merge_mod
+        meta, results = merge_mod.merge(
+            [self.report("a", "c1", ["x", "y"]), self.report("b", "c1", ["z"])],
+            ["c1", "c1"],
+        )
+        self.assertEqual({r["case_id"] for r in results}, {"x", "y", "z"})
+        self.assertEqual(len(meta["merged_from"]), 2)
+
+    def test_a_rerun_case_replaces_its_earlier_outcome(self):
+        from evals.runner import merge as merge_mod
+        first = self.report("a", "c1", [])
+        first["results"] = [{"case_id": "x", "bucket": "error"}]
+        second = self.report("b", "c1", [])
+        second["results"] = [{"case_id": "x", "bucket": "pass"}]
+        _, results = merge_mod.merge([first, second], ["c1", "c1"])
+        self.assertEqual(results, [{"case_id": "x", "bucket": "pass"}])
+
+    def test_merging_across_different_models_is_refused(self):
+        from evals.runner import merge as merge_mod
+        with self.assertRaises(SystemExit):
+            merge_mod.merge(
+                [
+                    self.report("a", "c1", ["x"]),
+                    self.report("b", "c1", ["y"], subject_model="claude-opus-5"),
+                ],
+                ["c1", "c1"],
+            )
+
+    def test_changes_to_stripped_paths_do_not_block_a_merge(self):
+        # The runner removes its own source from the copy under test, so a
+        # commit touching only it leaves the package byte-identical.
+        from evals.runner import merge as merge_mod
+        self.assertEqual(
+            merge_mod.package_differs("991cbe94", "d2d7fe64"), []
+        )
+
+
 class ReportContent(unittest.TestCase):
     def payload(self, results):
         return {

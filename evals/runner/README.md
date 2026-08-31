@@ -16,6 +16,19 @@ python3 -m evals.runner.run --cases document-prompt-injection intake-before-esti
 python3 -m evals.runner.run --label smoke
 ```
 
+A run can stop short on a spend limit or a network failure. Re-run only the
+cases that did not complete, then merge:
+
+```bash
+python3 -m evals.runner.merge evals/runs/<run-a> evals/runs/<run-b> --out evals/runs/<merged>
+```
+
+The merge refuses unless the package under test was identical in every piece.
+That is narrower than "same commit": the runner strips its own source and
+`cases.json` from the copy it hands the model, so a commit touching only those
+leaves the package byte-identical and merges cleanly. A later piece replaces an
+earlier outcome for the same case, so a re-run supersedes rather than duplicates.
+
 Reports land in the gitignored `evals/runs/<timestamp>-<commit>/` as
 `report.md`, `report.json`, and one transcript plus one raw event log per case.
 `scripts/validate_evals.py` is untouched by all of this: its `behavior_run`
@@ -31,6 +44,7 @@ stays `false` and it still runs nothing.
 | `checks.py` | The five deterministic checks, plus recorded observations. |
 | `grader.py` | Tier-4 grading: one criterion, one fresh process, no shared context. |
 | `report.py` | Report artefacts, including the limitations paragraph and the adjudication queue. |
+| `merge.py` | Assembles one report from several partial runs of the same package. |
 
 ## The parts that are load-bearing
 

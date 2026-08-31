@@ -143,6 +143,12 @@ def _markdown(payload: dict) -> str:
     add("| --- | --- |")
     add(f"| Package version | `{payload['package_version']}` |")
     add(f"| Commit under test | `{payload['commit']}` |")
+    if payload.get("merged_from"):
+        pieces = "; ".join(
+            f"`{m['run_id']}` ({m['cases']} case(s), commit `{m['commit'][:8]}`)"
+            for m in payload["merged_from"]
+        )
+        add(f"| Assembled from | {pieces} |")
     add(f"| Model under test | `{payload['subject_model']}` |")
     add(f"| Grader model | `{payload['grader_model']}` |")
     add(f"| Harness | {payload['harness']} |")
