@@ -141,7 +141,7 @@ def execute_repeat(
     sandbox_root = Path(tempfile.mkdtemp(prefix=f"au-itr-eval-{case_id}-"))
     neutral_cwd = Path(tempfile.mkdtemp(prefix="au-itr-grader-"))
     try:
-        sandbox = fixtures.build(sandbox_root, REPO_ROOT, commit)
+        sandbox = fixtures.build(sandbox_root, REPO_ROOT, commit, case_id)
         skill_rel = str(sandbox.skill_dir.relative_to(sandbox.workspace))
         before = checks.hash_tree(sandbox.workspace)
         skill_md_before = sandbox.skill_md.read_text(encoding="utf-8")
@@ -350,6 +350,7 @@ def main(argv: list[str] | None = None) -> int:
         "repeats": args.repeats,
         "shuffle_seed": args.seed,
         "withheld_tools": list(harness.WITHHELD_TOOLS),
+        "document_cases": sorted(fixtures.DOCUMENT_CASES),
         "repo_unchanged": fingerprint_before == fingerprint_after,
         "package_version": _package_version(),
     }

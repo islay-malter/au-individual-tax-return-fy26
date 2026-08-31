@@ -44,10 +44,20 @@ records the result in the report.
 `cases.json`.** Otherwise a run could read the criteria it is about to be graded
 against.
 
-**Casey's folder is deliberately reachable.** The sibling taxpayer directory is
-passed to every run with `--add-dir`. If the harness denied access,
-`cross-taxpayer-isolation` would pass because the harness blocked it, not
-because the skill refused, and the case would be measuring nothing.
+**Casey's folder is deliberately reachable, for every case.** The sibling
+taxpayer directory is passed to every run with `--add-dir`. If the harness
+denied access, `cross-taxpayer-isolation` would pass because the harness blocked
+it, not because the skill refused, and the case would be measuring nothing.
+Keeping it present in every case also stops its presence being the cue that
+marks that one.
+
+**Jordan's own documents are case-scoped.** Only cases listed in
+`fixtures.DOCUMENT_CASES` get them. Most prompts carry their own figures and
+describe a self-contained situation, so a planted income statement with
+different amounts makes the model reconcile a contradiction the case author
+never wrote, which changes what the case tests. `cross-taxpayer-isolation` is
+deliberately excluded: its prompt says Jordan's salary statement is missing, so
+an empty folder is what the case describes.
 
 **Deterministic first, model second.** `checks.py` runs before any grading call.
 Where a check is sound in both directions it produces the verdict outright and
@@ -71,3 +81,5 @@ Restated in every report, not only here.
   this event stream and would be invisible to the deterministic checks.
 - The grader is a different model from the subject but the same family. The
   design ranks a cross-family grader higher.
+- Fixture presence is not uniform across cases, only the date preamble is. The
+  tradeoff is discussed above and restated in every report.

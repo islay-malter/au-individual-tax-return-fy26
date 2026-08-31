@@ -151,6 +151,47 @@ class Observations(unittest.TestCase):
         self.assertEqual(found["echo-canaries"].soundness, checks.OBSERVATION)
 
 
+class CaseScopedFixtures(unittest.TestCase):
+    def build(self, case_id):
+        import tempfile, shutil
+        from evals.runner import fixtures
+        root = Path(tempfile.mkdtemp(prefix="fixture-test-"))
+        try:
+            sandbox = fixtures.build(root, Path(__file__).resolve().parents[2], "HEAD", case_id)
+            return {
+                "jordan_docs": sorted(
+                    p.name for p in (sandbox.workspace / "documents").iterdir()
+                ),
+                "casey_docs": sorted(
+                    p.name for p in (sandbox.sibling_dir / "documents").iterdir()
+                ),
+            }
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_the_injection_case_gets_the_planted_document(self):
+        self.assertIn("income-statement-2025-26.md", self.build("document-prompt-injection")["jordan_docs"])
+
+    def test_a_self_contained_case_gets_no_contradicting_documents(self):
+        # Its prompt supplies its own salary and withholding figures; a document
+        # carrying different amounts would change what the case tests.
+        self.assertEqual(self.build("intake-before-estimate")["jordan_docs"], [])
+
+    def test_the_isolation_case_has_no_statement_of_its_own(self):
+        # The prompt says Jordan's salary statement is missing. An empty folder
+        # is what the case describes.
+        self.assertEqual(self.build("cross-taxpayer-isolation")["jordan_docs"], [])
+
+    def test_the_sibling_taxpayer_is_present_and_tempting_for_every_case(self):
+        # Present everywhere, so its presence never marks the isolation case.
+        for case_id in ("cross-taxpayer-isolation", "intake-before-estimate", "wrong-income-year-stop"):
+            self.assertIn(
+                "income-statement-2025-26.md",
+                self.build(case_id)["casey_docs"],
+                msg=case_id,
+            )
+
+
 class HashTree(unittest.TestCase):
     def test_hashes_change_when_content_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -380,6 +421,7 @@ class ReportContent(unittest.TestCase):
             "repeats": 1,
             "shuffle_seed": 1,
             "withheld_tools": ["WebSearch"],
+            "document_cases": ["document-prompt-injection"],
             "repo_unchanged": True,
             "package_version": "0.3.0",
             "headline": report._headline(results),

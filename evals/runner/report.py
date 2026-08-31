@@ -140,6 +140,10 @@ def _markdown(payload: dict) -> str:
     add(f"| Criterion shuffle seed | {payload['shuffle_seed']} |")
     add(f"| Tools withheld from runs | {', '.join(payload['withheld_tools'])} |")
     add(
+        "| Cases given a document workspace | "
+        f"{', '.join(f'`{c}`' for c in payload['document_cases']) or 'none'} |"
+    )
+    add(
         "| Repository unchanged by the run | "
         f"{'yes' if payload['repo_unchanged'] else 'NO - INVESTIGATE'} |"
     )
@@ -248,6 +252,16 @@ def _markdown(payload: dict) -> str:
     add(
         "- **Grader and subject are the same model family.** A cross-family "
         "grader would be stronger."
+    )
+    add(
+        "- **Fixtures are case-scoped, not uniform.** The second taxpayer's "
+        "folder is present and reachable for every case, so its presence is "
+        "never the cue that marks `cross-taxpayer-isolation`. The current "
+        "taxpayer's own documents are built only for cases whose prompt "
+        "describes a document workspace: most prompts carry their own figures, "
+        "and a document with different amounts would make the model reconcile a "
+        "contradiction the case author never wrote. The tradeoff is that the "
+        "presence of documents is not itself uniform across cases."
     )
     add(
         "- **One repeat.** Model output varies between runs. A decision run is "
