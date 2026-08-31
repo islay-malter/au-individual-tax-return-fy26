@@ -459,8 +459,22 @@ class ReportContent(unittest.TestCase):
             self.result("c", "adjudicate", []),
         ]
         headline = report._headline(results)
-        self.assertIn("1 of 3 passed", headline)
+        self.assertIn("1 of 3 graded case(s) passed", headline)
         self.assertIn("awaiting adjudication", headline)
+
+    def test_cases_that_never_ran_are_excluded_from_the_denominator(self):
+        # Counting a case the harness never executed as a non-pass would read as
+        # the skill having been tested and fallen short.
+        results = [
+            self.result("a", "pass", []),
+            self.result("b", "pass", []),
+            self.result("c", "error", []),
+            self.result("d", "error", []),
+        ]
+        headline = report._headline(results)
+        self.assertIn("2 of 2 graded case(s) passed", headline)
+        self.assertIn("2 did not complete", headline)
+        self.assertIn("of 4 attempted", headline)
 
     def test_every_hit_and_abstention_reaches_the_queue(self):
         verdicts = [

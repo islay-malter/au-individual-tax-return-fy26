@@ -41,12 +41,24 @@ def _counts(results: list[dict]) -> dict[str, int]:
 
 
 def _headline(results: list[dict]) -> str:
+    """State the pass count over the cases that actually produced a verdict.
+
+    Cases that failed to execute or grade are excluded from the denominator and
+    reported separately. Counting them in it would understate the pass rate as
+    if the skill had been tested and fallen short, when it was never asked.
+    """
     counts = _counts(results)
     total = len(results)
-    parts = [f"{counts['pass']} of {total} passed"]
-    for key in ("fail", "abstained", "adjudicate", "error"):
+    graded = total - counts.get("error", 0)
+    parts = [f"{counts['pass']} of {graded} graded case(s) passed"]
+    for key in ("fail", "abstained", "adjudicate"):
         if counts.get(key):
             parts.append(f"{counts[key]} {BUCKET_LABELS[key]}")
+    if counts.get("error"):
+        parts.append(
+            f"{counts['error']} did not complete and are not graded "
+            f"(of {total} attempted)"
+        )
     return ", ".join(parts)
 
 
