@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import subprocess
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -155,6 +156,26 @@ class ShareabilityTests(unittest.TestCase):
             # Harness-local state must stay out of advisories, or --strict could
             # never pass from a checkout that an agent host has written to.
             self.assertEqual(advisory, [])
+
+    def test_tracked_harness_local_file_blocks_release(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            populate_package(root)
+            local_file = root / ".claude" / "agent-state.md"
+            local_file.parent.mkdir(parents=True, exist_ok=True)
+            local_file.write_text("host-local state\n", encoding="utf-8")
+            subprocess.run(["git", "init", "--quiet"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "add", "-f", ".claude/agent-state.md"], cwd=root, check=True
+            )
+
+            blocking, advisory, notes = MODULE.scan(root, as_of=date(2026, 8, 31))
+
+            self.assertTrue(
+                any("tracked harness-local file" in issue for issue in blocking)
+            )
+            self.assertEqual(advisory, [])
+            self.assertTrue(any(".claude/" in note for note in notes))
 
     def test_real_taxpayer_documents_still_block(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

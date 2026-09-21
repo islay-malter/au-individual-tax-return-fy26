@@ -6,10 +6,10 @@ Findings are split by severity:
   folder unsafe or invalid to share. They set a non-zero exit status.
 - Advisories are build artefacts that can simply be deleted. They do not fail
   the check unless --strict is passed.
-- Notes are harness-local and vendored directories. A working checkout is
-  expected to contain them and `git archive` never includes them, so they are
-  reported for archive-by-hand review only and never fail the check, including
-  under --strict.
+- Notes are untracked harness-local and vendored directories. A working checkout
+  is expected to contain them, and `git archive` excludes untracked state. A
+  force-tracked file under one of these directories is blocking because it would
+  enter the archive.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -59,8 +60,9 @@ SILENT_DIRS = {".git"}
 
 # Not walked, and reported as a note rather than an advisory: harness-local or
 # vendored state that belongs to a machine rather than to the distributable
-# package. These exist in any working checkout and are never written by
-# `git archive`, so requiring their removal would make --strict unpassable.
+# package. These exist in any working checkout and untracked instances are not
+# written by `git archive`, so requiring their removal would make --strict
+# unpassable. Tracked files beneath them are detected separately and block.
 LOCAL_DIRS = {".claude", ".codex", ".agents", "node_modules", ".venv", "venv"}
 
 # Not walked, and reported once per directory rather than once per file.
@@ -139,6 +141,27 @@ def _walk(skill_dir: Path) -> tuple[list[Path], list[str], list[str]]:
     return files, local_dirs, transient_dirs
 
 
+def _tracked_local_files(skill_dir: Path) -> list[str]:
+    """Return indexed paths that sit under a skipped harness-local directory."""
+    if not (skill_dir / ".git").exists():
+        return []
+    completed = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=skill_dir,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode:
+        return []
+    tracked = completed.stdout.split("\0")
+    return sorted(
+        path
+        for path in tracked
+        if path and any(part in LOCAL_DIRS for part in Path(path).parts[:-1])
+    )
+
+
 def scan(
     skill_dir: Path, *, as_of: date | None = None
 ) -> tuple[list[str], list[str], list[str]]:
@@ -153,7 +176,9 @@ def scan(
     files, local_dirs, transient_dirs = _walk(skill_dir)
 
     for relative in local_dirs:
-        notes.append(f"harness-local directory, never written by git archive: {relative}/")
+        notes.append(f"untracked harness-local directory, excluded by git archive: {relative}/")
+    for relative in _tracked_local_files(skill_dir):
+        blocking.append(f"tracked harness-local file would enter git archive: {relative}")
     for relative in transient_dirs:
         advisory.append(f"build artefacts, safe to delete: {relative}/")
 

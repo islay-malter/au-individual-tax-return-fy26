@@ -86,13 +86,13 @@ Run the preflight last. It sorts what it finds into three groups:
 
 - **Blocking findings**: private config, taxpayer documents, possible identifiers, missing files, and an expired source set. These always fail the check.
 - **Advisories**: build artefacts such as `__pycache__` and `.DS_Store`. Delete them; `--strict` fails on them.
-- **Notes**: harness-local directories such as `.claude/`. Any checkout an agent host has run in contains one, and `git archive` never writes them, so these are reported for review when archiving by hand and never fail the check, including under `--strict`.
+- **Notes**: untracked harness-local directories such as `.claude/`. Any checkout an agent host has run in may contain one, and `git archive` excludes untracked state, so these are reported for review when archiving by hand and never fail the check, including under `--strict`. A force-tracked file under one of these directories is blocking because it would enter the archive.
 
 Add `--strict` when building a release archive, or `--json` for machine-readable output.
 
 The preflight also checks that the verification date in `SKILL.md` matches the date stated in the rates and sources references, so a metadata-only freshness bump cannot pass.
 
-`validate_evals.py` checks the structure and coverage of the behavioural eval manifest in [`evals/cases.json`](evals/cases.json); it does not run the model, so a clean result only confirms the cases are well-formed, not that the skill currently passes them. No behavioural run has ever been executed; [`evals/runner-design.md`](evals/runner-design.md) sets out what a runner would have to do, chiefly that grading must be structurally independent of the run that produced the answer. Review the final file list manually before publishing or sharing it.
+`validate_evals.py` checks the structure and coverage of the behavioural eval manifest in [`evals/cases.json`](evals/cases.json); it does not run the model, so a clean result only confirms the cases are well-formed, not that the skill currently passes them. The harness-specific runner in [`evals/runner/`](evals/runner/) executes the cases and grades each criterion in a fresh context as specified by [`evals/runner-design.md`](evals/runner-design.md). Its reports are gitignored build artefacts with commit, model, repeat, cost, and adjudication provenance; never restate a structural validation or a smoke run as “the skill passes.” Review the final file list manually before publishing or sharing it.
 
 ## Building A Share Archive
 

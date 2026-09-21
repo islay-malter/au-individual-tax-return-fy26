@@ -105,9 +105,9 @@ python3 -m unittest discover -s evals/tests -t .
 
 Run the preflight last. It separates blocking findings from advisories and
 notes. Build artefacts are advisories and fail only under `--strict`;
-harness-local directories are notes and never fail, because every checkout an
-agent host touches has one and `git archive` excludes them regardless. Use
-`--strict` when cutting a release.
+untracked harness-local directories are notes because `git archive` excludes
+untracked state. A force-tracked file beneath one is blocking because it would
+enter the archive. Use `--strict` when cutting a release.
 
 Build share archives with `git archive`, never by zipping the folder:
 

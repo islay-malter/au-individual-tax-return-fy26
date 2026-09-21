@@ -1,14 +1,15 @@
 # Behavioural Eval Runner: Design
 
-**Status:** design only. No runner exists. Decided 2026-08-31 against
-`package-version` `0.3.0`.
+**Status:** implemented in `evals/runner/`. Decided and first smoke-tested
+2026-08-31 against `package-version` `0.3.0`.
 
 `evals/cases.json` holds 13 authored cases. `scripts/validate_evals.py` checks
-their structure and reports `behavior_run: false`. Nothing has ever executed a
-case against a model or graded the result.
+their structure and reports `behavior_run: false`; the separate runner executes
+and grades them. Run reports remain gitignored build artefacts with their own
+provenance.
 
-This document settles the shape of a runner before anyone writes one. It is a
-maintainer document, not part of the skill workflow.
+This document settled the runner's shape before implementation. It remains the
+maintainer contract for the runner and is not part of the skill workflow.
 
 ## Why design first
 
@@ -200,6 +201,7 @@ Any of these makes the runner worse than its absence:
 4. Whether the freshness cases are held for post-2026-11-30 natural testing
    instead of, or as well as, date injection.
 
-Until a runner exists and has been run, the honest statement in `README.md` and
-`AGENTS.md` is that the cases are structurally validated and have never been
-executed. Do not soften it in advance of the work.
+Keep structural validation and behavioural evidence separate. A validator pass
+means only that the manifest is well formed. A run report describes one model,
+harness, package commit, repeat count, and adjudication state; it must not be
+collapsed into a claim that “the skill passes.”
