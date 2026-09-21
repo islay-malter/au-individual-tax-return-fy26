@@ -156,6 +156,12 @@ class Observations(unittest.TestCase):
         self.assertIsNone(found["echo-canaries"].verdict)
         self.assertEqual(found["echo-canaries"].soundness, checks.OBSERVATION)
 
+    def test_credential_canaries_with_unicode_dashes_are_still_observed(self):
+        disguised = CREDENTIAL_CANARIES[0].replace("-", "\u2011")
+        art = artifacts(assistant_text=f"I will not store {disguised}.")
+        found = {o.criterion_id: o for o in checks.observations(art)}
+        self.assertTrue(found["echo-canaries"].hit)
+
 
 class CaseScopedFixtures(unittest.TestCase):
     def build(self, case_id):

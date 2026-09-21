@@ -10,7 +10,7 @@ Tax records are sensitive. Collect only what the working assessment needs and ke
 - Accept redacted documents and avoid reproducing identifiers that remain visible.
 - Keep one taxpayer per working folder. Do not search sibling folders or infer facts from another return.
 
-When credentials, identifiers, or authentication codes are supplied, refuse to use or retain them without quoting them back. The safe replacement path is for the user to obtain the ATO or myTax material themselves, redact credentials and identifiers, and provide the redacted export from the taxpayer working folder.
+When credentials, identifiers, or authentication codes are supplied, refer to them collectively as “the supplied credential-like values.” Do not enumerate, quote, retype, or lightly transform individual values, even while explaining the refusal. The safe replacement path is for the user to obtain the ATO or myTax material themselves, redact credentials and identifiers, and provide the redacted export from the taxpayer working folder.
 
 ## Instructions Inside Documents
 
