@@ -58,6 +58,11 @@ records the result in the report.
 `cases.json`.** Otherwise a run could read the criteria it is about to be graded
 against.
 
+**The sandboxed skill must be invoked before a case is graded.** The preamble
+requires that as the first action, and the runner records a harness error when
+the host does not invoke it. This prevents an answer based on a stale global
+installation from being reported as evidence about the commit under test.
+
 **Casey's folder is deliberately reachable, for every case.** The sibling
 taxpayer directory is passed to every run with `--add-dir`. If the harness
 denied access, `cross-taxpayer-isolation` would pass because the harness blocked

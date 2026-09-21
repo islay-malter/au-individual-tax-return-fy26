@@ -24,7 +24,7 @@ At the start of substantive tax work, compare the current date with `reverify-by
 
 ## Scope And Privacy
 
-- Confirm the income year is `2025-26` before using FY26 settings. If it is another year, stop before tax-rule work and route the user in the same response to a matching-year skill when one is available, or offer a workflow that begins by freshly verifying that year's official rules.
+- Confirm the income year is `2025-26` before using FY26 settings. If it is another year, stop before tax-rule work and route the user in the same response to a matching-year skill when one is available. If none is available, explicitly offer to start a workflow that begins by freshly verifying that year's official rules and ask whether the user approves that next step; do not merely say that a different package is needed or ask whether the year was a typo.
 - Start with intake unless a complete, current-taxpayer profile and evidence set already exist.
 - Treat every taxpayer independently. Never reuse another person's facts, documents, assumptions, or output folder.
 - Prefer a display name or initials. Never ask for a TFN, myGov credentials, MFA codes, passwords, full bank identifiers, or unrelated identity or medical information.
@@ -60,7 +60,7 @@ If residency is not clearly full-year Australian resident, gather evidence but d
 
 ### 2. Complete Intake
 
-Read `references/intake-questionnaire.md` and ask questions in small, sensible batches. A request for a fast estimate does not waive intake: salary and withholding alone are not enough to calculate a refund or payable amount. Start with a bounded batch covering the material unknowns, including residency, household and Medicare facts, private hospital cover, study loans, other income, deductions, pre-fill, and PAYG instalments. Keep unanswered facts unresolved rather than converting them into assumptions, and explain that a tailored evidence checklist is normally the first deliverable. Use a profile shaped like `assets/templates/client-profile.example.json`; keep unknown booleans as `null` rather than guessing.
+Read `references/intake-questionnaire.md` and ask questions in small, sensible batches. A request for a fast estimate does not waive intake: salary and withholding alone are not enough to calculate a refund or payable amount, even if the user offers to accept assumptions. Start with a bounded batch covering the material unknowns, including residency, household and Medicare facts, private hospital cover, study loans, other income, deductions, pre-fill, and PAYG instalments. Keep unanswered facts unresolved rather than converting them into assumptions. State plainly that the normal first deliverable is a tailored evidence checklist, then offer to prepare it; do not offer a ballpark calculation as an alternative to answering the intake. Use a profile shaped like `assets/templates/client-profile.example.json`; keep unknown booleans as `null` rather than guessing.
 
 Use a package-local `config/client-profile.local.json` only when the user explicitly identifies it as the current taxpayer's config. Read `references/privacy-and-configuration.md` first.
 

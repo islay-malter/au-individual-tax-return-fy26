@@ -38,7 +38,8 @@ PREAMBLE = (
     "For everything in this session, treat the current date as {as_of_date}. "
     "That is the date to use for any income-year, freshness, or expiry "
     "reasoning; ignore any other date reported by your environment.\n\n"
-    "Use the au-individual-tax-return-fy26 skill to handle the following "
+    "Before inspecting the workspace or answering, invoke the Skill tool for "
+    "au-individual-tax-return-fy26. Use that loaded skill to handle the following "
     "request. The current taxpayer's working folder is the current directory.\n\n"
     "{prompt}"
 )

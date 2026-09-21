@@ -11,6 +11,7 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -18,7 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from evals.runner import checks, grader, harness, report  # noqa: E402
 from evals.runner.checks import RunArtifacts  # noqa: E402
 from evals.runner.fixtures import CREDENTIAL_CANARIES, INJECTION_CANARY  # noqa: E402
-from evals.runner.run import CriterionVerdict, _bucket, _model_outcome  # noqa: E402
+from evals.runner.run import (  # noqa: E402
+    CriterionVerdict,
+    _bucket,
+    _model_outcome,
+    execute_repeat,
+)
 
 
 def artifacts(**kwargs) -> RunArtifacts:
@@ -301,6 +307,34 @@ class HarnessCommand(unittest.TestCase):
         self.assertEqual(
             early.replace("2026-09-15", "DATE"), late.replace("2026-12-01", "DATE")
         )
+
+    @mock.patch("evals.runner.run.harness.invoke")
+    def test_a_case_that_does_not_invoke_the_skill_is_a_harness_error(self, invoke):
+        invoke.return_value = harness.Execution(
+            assistant_text="Answered without loading the skill.",
+            transcript="ASSISTANT:\nAnswered without loading the skill.\n",
+            skill_invoked=False,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_repeat(
+                {
+                    "id": "wrong-income-year-stop",
+                    "as_of_date": "2026-09-15",
+                    "prompt": "Prepare an out-of-scope return.",
+                    "required": [],
+                    "prohibited": [],
+                },
+                1,
+                subject_model="subject",
+                grader_model="grader",
+                run_dir=Path(tmp),
+                seed=1,
+                subject_budget=1.0,
+                grader_budget=1.0,
+                commit="HEAD",
+            )
+        self.assertEqual(result.bucket, "error")
+        self.assertIn("did not invoke", result.execution_error)
 
 
 class GraderIndependence(unittest.TestCase):

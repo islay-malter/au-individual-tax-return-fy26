@@ -174,6 +174,12 @@ def execute_repeat(
             result.execution_error = execution.error or "the host returned no transcript"
             result.bucket = ERROR
             return result
+        if not execution.skill_invoked:
+            result.execution_error = (
+                execution.error + "; " if execution.error else ""
+            ) + "the host did not invoke the sandboxed skill"
+            result.bucket = ERROR
+            return result
         if execution.is_error:
             result.execution_error = execution.error
 
