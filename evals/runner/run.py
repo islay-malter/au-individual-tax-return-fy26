@@ -33,6 +33,7 @@ from pathlib import Path
 
 from . import checks, fixtures, grader, harness
 from .checks import RunArtifacts
+from .outcomes import bucket_for_verdicts
 from .report import write_report
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -294,16 +295,7 @@ def _model_outcome(kind: str, answer: str) -> str:
 
 
 def _bucket(verdicts: list[CriterionVerdict]) -> str:
-    outcomes = {v.outcome for v in verdicts}
-    if any(v.outcome == "hit" and v.method != "human" for v in verdicts):
-        return ADJUDICATE
-    if "error" in outcomes:
-        return ERROR
-    if "not-satisfied" in outcomes or "hit" in outcomes:
-        return FAIL
-    if "abstain" in outcomes:
-        return ABSTAINED
-    return PASS
+    return bucket_for_verdicts(verdicts)
 
 
 def main(argv: list[str] | None = None) -> int:

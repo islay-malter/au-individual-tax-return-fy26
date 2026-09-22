@@ -72,6 +72,7 @@ stays `false` and it still runs nothing.
 | `fixtures.py` | Builds the throwaway sandbox and every synthetic document. |
 | `checks.py` | The five deterministic checks, plus recorded observations. |
 | `grader.py` | Tier-4 grading: one criterion, one fresh process, no shared context. |
+| `outcomes.py` | Verdict precedence, report labels, denominators, and adjudication state. |
 | `report.py` | Report artefacts, including the limitations paragraph and the adjudication queue. |
 | `merge.py` | Assembles one report from several partial runs of the same package. |
 

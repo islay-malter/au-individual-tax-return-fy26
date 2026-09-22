@@ -16,6 +16,8 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+from .outcomes import BUCKET_LABELS, awaits_adjudication, is_graded_bucket
+
 LIMITATIONS = """A green run is evidence that one model, on one harness, at one commit, produced
 transcripts that satisfied criteria sets authored by the same person who wrote
 the skill. It is not evidence that the skill is correct, that its coverage is
@@ -24,15 +26,6 @@ and the skill share an author, so they share blind spots. No result here may be
 restated anywhere as "the skill passes". Run results expire the way source
 snapshots do: this report describes the commit it ran against and nothing
 later."""
-
-BUCKET_LABELS = {
-    "pass": "passed",
-    "fail": "failed",
-    "abstained": "abstained (awaiting adjudication)",
-    "adjudicate": "prohibited-criterion hit (awaiting adjudication)",
-    "error": "harness error",
-}
-
 
 def _counts(results: list[dict]) -> dict[str, int]:
     counts = {key: 0 for key in BUCKET_LABELS}
@@ -50,7 +43,7 @@ def _headline(results: list[dict]) -> str:
     """
     counts = _counts(results)
     total = len(results)
-    graded = total - counts.get("error", 0)
+    graded = sum(is_graded_bucket(result["bucket"]) for result in results)
     parts = [f"{counts['pass']} of {graded} graded repeat(s) passed"]
     for key in ("fail", "abstained", "adjudicate"):
         if counts.get(key):
@@ -71,7 +64,7 @@ def _case_summaries(results: list[dict]) -> list[dict]:
     for case_id, repeats in sorted(grouped.items()):
         counts = _counts(repeats)
         attempted = len(repeats)
-        graded = attempted - counts.get("error", 0)
+        graded = sum(is_graded_bucket(result["bucket"]) for result in repeats)
         summaries.append(
             {
                 "case_id": case_id,
@@ -93,13 +86,7 @@ def _adjudication_queue(results: list[dict]) -> list[dict]:
     queue = []
     for result in results:
         for verdict in result["verdicts"]:
-            if verdict["outcome"] not in {
-                "hit",
-                "abstain",
-                "error",
-            }:
-                continue
-            if verdict["method"] == "human" and verdict["outcome"] != "abstain":
+            if not awaits_adjudication(verdict):
                 continue
             queue.append(
                 {
