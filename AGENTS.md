@@ -19,12 +19,14 @@ These are deliberate. Several look like defects to a reviewer skimming the
 repository, and have been proposed as "fixes" more than once. Do not change
 them without an explicit decision from the maintainer.
 
-**There is no tax calculator, on purpose.** No script performs financial
-arithmetic. Every estimate is model-produced and must carry the label
+**There is no tax calculator, on purpose.** No script performs taxpayer
+financial arithmetic. Every estimate is model-produced and must carry the label
 `Unchecked model-produced working scenario` until independently recomputed or
 compared against myTax or a registered tax agent. If a deterministic calculator
 is ever added, it must use `decimal.Decimal` or integer cents, and it must be
-named explicitly wherever its output is presented.
+named explicitly wherever its output is presented. The eval runner may aggregate
+provider-reported execution costs as operational telemetry, using
+`decimal.Decimal`; those values are not taxpayer calculations.
 
 **The profile holds no personal identifiers and no money.** `schema_version`,
 booleans, enums, a display name, an occupation, and employer names. No TFN, no

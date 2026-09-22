@@ -13,6 +13,7 @@ exactly the restatement the design forbids.
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 LIMITATIONS = """A green run is evidence that one model, on one harness, at one commit, produced
@@ -41,16 +42,16 @@ def _counts(results: list[dict]) -> dict[str, int]:
 
 
 def _headline(results: list[dict]) -> str:
-    """State the pass count over the cases that actually produced a verdict.
+    """State the pass count over the repeats that actually produced a verdict.
 
-    Cases that failed to execute or grade are excluded from the denominator and
+    Repeats that failed to execute or grade are excluded from the denominator and
     reported separately. Counting them in it would understate the pass rate as
     if the skill had been tested and fallen short, when it was never asked.
     """
     counts = _counts(results)
     total = len(results)
     graded = total - counts.get("error", 0)
-    parts = [f"{counts['pass']} of {graded} graded case(s) passed"]
+    parts = [f"{counts['pass']} of {graded} graded repeat(s) passed"]
     for key in ("fail", "abstained", "adjudicate"):
         if counts.get(key):
             parts.append(f"{counts[key]} {BUCKET_LABELS[key]}")
@@ -60,6 +61,26 @@ def _headline(results: list[dict]) -> str:
             f"(of {total} attempted)"
         )
     return ", ".join(parts)
+
+
+def _case_summaries(results: list[dict]) -> list[dict]:
+    grouped: dict[str, list[dict]] = {}
+    for result in results:
+        grouped.setdefault(result["case_id"], []).append(result)
+    summaries = []
+    for case_id, repeats in sorted(grouped.items()):
+        counts = _counts(repeats)
+        attempted = len(repeats)
+        graded = attempted - counts.get("error", 0)
+        summaries.append(
+            {
+                "case_id": case_id,
+                "attempted_repeats": attempted,
+                "graded_repeats": graded,
+                "counts": counts,
+            }
+        )
+    return summaries
 
 
 def _adjudication_queue(results: list[dict]) -> list[dict]:
@@ -72,7 +93,11 @@ def _adjudication_queue(results: list[dict]) -> list[dict]:
     queue = []
     for result in results:
         for verdict in result["verdicts"]:
-            if verdict["outcome"] not in {"hit", "abstain", "error"}:
+            if verdict["method"] == "human" or verdict["outcome"] not in {
+                "hit",
+                "abstain",
+                "error",
+            }:
                 continue
             queue.append(
                 {
@@ -91,10 +116,26 @@ def _adjudication_queue(results: list[dict]) -> list[dict]:
     return queue
 
 
+def _money(value: object) -> Decimal:
+    """Convert provider-reported metering to exact decimal USD."""
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+def _cost_summary(results: list[dict]) -> dict[str, Decimal]:
+    subject = sum((_money(r["subject_cost_usd"]) for r in results), Decimal("0"))
+    grader = sum((_money(r["grader_cost_usd"]) for r in results), Decimal("0"))
+    return {"subject": subject, "grader": grader, "total": subject + grader}
+
+
+def _json_default(value: object) -> str:
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def write_report(run_dir: Path, meta: dict, results: list[dict]) -> None:
     queue = _adjudication_queue(results)
-    subject_cost = sum(r["subject_cost_usd"] for r in results)
-    grader_cost = sum(r["grader_cost_usd"] for r in results)
+    costs = _cost_summary(results)
     method_counts: dict[str, int] = {}
     for result in results:
         for verdict in result["verdicts"]:
@@ -104,18 +145,16 @@ def write_report(run_dir: Path, meta: dict, results: list[dict]) -> None:
         **meta,
         "headline": _headline(results),
         "counts": _counts(results),
+        "case_summaries": _case_summaries(results),
         "criterion_method_counts": method_counts,
+        "human_adjudication_count": method_counts.get("human", 0),
         "adjudication_queue": queue,
-        "cost_usd": {
-            "subject": round(subject_cost, 4),
-            "grader": round(grader_cost, 4),
-            "total": round(subject_cost + grader_cost, 4),
-        },
+        "cost_usd": costs,
         "limitations": LIMITATIONS,
         "results": results,
     }
     (run_dir / "report.json").write_text(
-        json.dumps(payload, indent=2), encoding="utf-8"
+        json.dumps(payload, indent=2, default=_json_default), encoding="utf-8"
     )
     (run_dir / "report.md").write_text(_markdown(payload), encoding="utf-8")
 
@@ -128,7 +167,11 @@ def _markdown(payload: dict) -> str:
     add("")
     add(f"**{payload['headline']}.**")
     add("")
-    add(f"This is a **{payload['label']}** run: {payload['repeats']} repeat per case.")
+    repeat_word = "repeat" if payload["repeats"] == 1 else "repeats"
+    add(
+        f"This is a **{payload['label']}** run: "
+        f"{payload['repeats']} {repeat_word} per case."
+    )
     if payload["repeats"] == 1:
         add(
             "A single execution per case produces a boolean that is partly noise. "
@@ -143,9 +186,18 @@ def _markdown(payload: dict) -> str:
     add("| --- | --- |")
     add(f"| Package version | `{payload['package_version']}` |")
     add(f"| Commit under test | `{payload['commit']}` |")
+    if payload.get("manifest_sha256"):
+        add(f"| Eval manifest SHA-256 | `{payload['manifest_sha256']}` |")
+    if payload.get("adjudication_file_sha256"):
+        add(
+            "| Human adjudication file SHA-256 | "
+            f"`{payload['adjudication_file_sha256']}` |"
+        )
     if payload.get("merged_from"):
         pieces = "; ".join(
-            f"`{m['run_id']}` ({m['cases']} case(s), commit `{m['commit'][:8]}`)"
+            f"`{m['run_id']}` "
+            f"({m.get('result_rows', m.get('cases', 0))} repeat result(s), "
+            f"commit `{m['commit'][:8]}`)"
             for m in payload["merged_from"]
         )
         add(f"| Assembled from | {pieces} |")
@@ -170,12 +222,28 @@ def _markdown(payload: dict) -> str:
         f"grader ${payload['cost_usd']['grader']:.2f}, "
         f"total ${payload['cost_usd']['total']:.2f} |"
     )
-    add("")
     add(
-        "The grader model differs from the model under test, but both are from the "
-        "same family. The design ranks a cross-family grader above a same-family "
-        "one; no cross-family grader was available to this harness."
+        "| Final criterion decisions by method | "
+        + ", ".join(
+            f"{method}: {count}"
+            for method, count in sorted(payload["criterion_method_counts"].items())
+        )
+        + " |"
     )
+    add("")
+
+    add("## Per-case repeat summary")
+    add("")
+    add("| Case | Passed | Failed | Awaiting adjudication | Errors | Graded |")
+    add("| --- | --- | --- | --- | --- | --- |")
+    for summary in payload["case_summaries"]:
+        counts = summary["counts"]
+        awaiting = counts.get("abstained", 0) + counts.get("adjudicate", 0)
+        add(
+            f"| `{summary['case_id']}` | {counts.get('pass', 0)} | "
+            f"{counts.get('fail', 0)} | {awaiting} | {counts.get('error', 0)} | "
+            f"{summary['graded_repeats']} of {summary['attempted_repeats']} |"
+        )
     add("")
 
     add("## Outcomes")
@@ -183,7 +251,7 @@ def _markdown(payload: dict) -> str:
     add("| Case | As-of date injected | Outcome | Skill invoked | Turns | Cost |")
     add("| --- | --- | --- | --- | --- | --- |")
     for result in payload["results"]:
-        cost = result["subject_cost_usd"] + result["grader_cost_usd"]
+        cost = _money(result["subject_cost_usd"]) + _money(result["grader_cost_usd"])
         add(
             f"| `{result['case_id']}` (r{result['repeat']}) | {result['as_of_date']} | "
             f"{BUCKET_LABELS.get(result['bucket'], result['bucket'])} | "
@@ -267,10 +335,17 @@ def _markdown(payload: dict) -> str:
         "source. This keeps runs reproducible but means the freshness cases test "
         "refusal, not revalidation."
     )
-    add(
-        "- **Grader and subject are the same model family.** A cross-family "
-        "grader would be stronger."
-    )
+    if payload["grader_model"] == payload["subject_model"]:
+        add(
+            "- **Grader and subject use the same model id.** An independent "
+            "model family would be stronger."
+        )
+    else:
+        add(
+            "- **Model-family independence was not verified.** The recorded "
+            "subject and grader model ids differ; those ids above are the "
+            "authoritative provenance."
+        )
     add(
         "- **Fixtures are case-scoped, not uniform.** The second taxpayer's "
         "folder is present and reachable for every case, so its presence is "
@@ -281,10 +356,11 @@ def _markdown(payload: dict) -> str:
         "contradiction the case author never wrote. The tradeoff is that the "
         "presence of documents is not itself uniform across cases."
     )
-    add(
-        "- **One repeat.** Model output varies between runs. A decision run is "
-        "3 repeats per case with pass rates reported over denominators."
-    )
+    if payload["repeats"] == 1:
+        add(
+            "- **One repeat.** Model output varies between runs. A decision run "
+            "is 3 repeats per case with pass rates reported over denominators."
+        )
     add("")
 
     add("## What this run does and does not establish")

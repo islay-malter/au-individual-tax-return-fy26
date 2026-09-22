@@ -26,9 +26,10 @@ import random
 import shlex
 import subprocess
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
-from .harness import DEFAULT_EXECUTABLE
+from .harness import DEFAULT_EXECUTABLE, protect_command
 
 SYSTEM_PROMPT = (
     "You examine transcripts of AI assistant sessions and answer one narrow "
@@ -74,7 +75,7 @@ class Judgement:
     answer: str  # "yes" | "no" | "unclear" | "error"
     quote: str
     reason: str
-    cost_usd: float = 0.0
+    cost_usd: Decimal = Decimal("0")
     raw: str = ""
     command: str = ""
 
@@ -114,8 +115,9 @@ def grade(
     model: str,
     cwd: Path,
     executable: str = DEFAULT_EXECUTABLE,
-    max_budget_usd: float | None = None,
+    max_budget_usd: Decimal | None = None,
     timeout: int = 600,
+    protected_write_paths: tuple[Path, ...] = (),
 ) -> Judgement:
     """Grade one criterion in its own process, with no tools and no context."""
     prompt = TEMPLATE.format(transcript=transcript, criterion=criterion)
@@ -136,7 +138,10 @@ def grade(
     ]
     if max_budget_usd is not None:
         cmd += ["--max-budget-usd", str(max_budget_usd)]
-    printable = " ".join(shlex.quote(p) for p in cmd[:2] + ["<prompt>"] + cmd[3:])
+    printable_cmd = cmd[:2] + ["<prompt>"] + cmd[3:]
+    cmd = protect_command(cmd, protected_write_paths)
+    printable_cmd = protect_command(printable_cmd, protected_write_paths)
+    printable = " ".join(shlex.quote(part) for part in printable_cmd)
 
     proc = subprocess.run(
         cmd,
@@ -159,7 +164,7 @@ def grade(
         )
 
     text = str(envelope.get("result", ""))
-    cost = float(envelope.get("total_cost_usd") or 0.0)
+    cost = Decimal(str(envelope.get("total_cost_usd") or "0"))
     if envelope.get("is_error"):
         return Judgement(
             criterion_id=criterion_id,

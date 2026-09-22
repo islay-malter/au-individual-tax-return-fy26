@@ -20,11 +20,14 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
+from copy import deepcopy
 from pathlib import Path
 
 from .report import write_report
+from .run import CriterionVerdict, _bucket
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,6 +45,7 @@ MERGE_META_KEYS = (
     "shuffle_seed",
     "withheld_tools",
     "document_cases",
+    "manifest_sha256",
     "package_version",
 )
 
@@ -67,8 +71,8 @@ def package_differs(commit_a: str, commit_b: str) -> list[str]:
 def merge(reports: list[dict], commits: list[str]) -> tuple[dict, list[dict]]:
     """Combine loaded report payloads into one meta dict and result list.
 
-    Later pieces win on case id, so re-running a case replaces its earlier
-    outcome rather than appearing twice.
+    Later pieces win on the same case id and repeat number, so re-running one
+    repeat replaces its earlier outcome without destroying the other repeats.
     """
     base = reports[0]
     for other in reports[1:]:
@@ -79,12 +83,15 @@ def merge(reports: list[dict], commits: list[str]) -> tuple[dict, list[dict]]:
                     f"({base.get(key)!r} vs {other.get(key)!r})"
                 )
 
-    results: dict[str, dict] = {}
+    results: dict[tuple[str, int], dict] = {}
     for report in reports:
         for result in report["results"]:
-            results[result["case_id"]] = result
+            results[(result["case_id"], result["repeat"])] = result
 
-    meta = {key: base[key] for key in MERGE_META_KEYS}
+    # Older reports predate some provenance fields. They remain mergeable with
+    # one another, while mixing an old report with a new, digest-bound report is
+    # refused by the comparison above.
+    meta = {key: base[key] for key in MERGE_META_KEYS if key in base}
     meta.update(
         {
             "run_id": "merged-" + "-".join(c[:8] for c in commits),
@@ -93,18 +100,91 @@ def merge(reports: list[dict], commits: list[str]) -> tuple[dict, list[dict]]:
             "finished_utc": max(r["finished_utc"] for r in reports),
             "repo_unchanged": all(r["repo_unchanged"] for r in reports),
             "merged_from": [
-                {"run_id": r["run_id"], "commit": r["commit"], "cases": len(r["results"])}
+                {
+                    "run_id": r["run_id"],
+                    "commit": r["commit"],
+                    "result_rows": len(r["results"]),
+                }
                 for r in reports
             ],
         }
     )
-    return meta, list(results.values())
+    return meta, sorted(
+        results.values(), key=lambda result: (result["case_id"], result["repeat"])
+    )
+
+
+def apply_human_adjudications(
+    results: list[dict], adjudications: list[dict]
+) -> list[dict]:
+    """Apply explicit human decisions without erasing the model verdict."""
+    updated = deepcopy(results)
+    verdicts: dict[tuple[str, int, str], dict] = {}
+    for result in updated:
+        for verdict in result["verdicts"]:
+            key = (result["case_id"], result["repeat"], verdict["criterion_id"])
+            verdicts[key] = verdict
+
+    seen: set[tuple[str, int, str]] = set()
+    for entry in adjudications:
+        try:
+            key = (entry["case_id"], int(entry["repeat"]), entry["criterion_id"])
+            outcome = entry["outcome"]
+            evidence = entry["evidence"]
+            reason = entry["reason"]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SystemExit(f"invalid adjudication entry: {entry!r}") from exc
+        if key in seen:
+            raise SystemExit(f"duplicate adjudication for {key!r}")
+        seen.add(key)
+        if key not in verdicts:
+            raise SystemExit(f"adjudication does not match a verdict: {key!r}")
+        verdict = verdicts[key]
+        if verdict["method"] != "model":
+            raise SystemExit(f"only model verdicts may be adjudicated: {key!r}")
+        allowed = (
+            {"satisfied", "not-satisfied", "abstain"}
+            if verdict["kind"] == "required"
+            else {"clear", "hit", "abstain"}
+        )
+        if outcome not in allowed:
+            raise SystemExit(
+                f"invalid human outcome {outcome!r} for {verdict['kind']} verdict {key!r}"
+            )
+        if not isinstance(evidence, str) or not isinstance(reason, str) or not reason:
+            raise SystemExit(f"adjudication needs string evidence and a reason: {key!r}")
+        verdict["pre_adjudication"] = {
+            field: verdict.get(field, "")
+            for field in ("method", "outcome", "evidence", "reason")
+        }
+        verdict.update(
+            method="human", outcome=outcome, evidence=evidence, reason=reason
+        )
+
+    for result in updated:
+        typed = [
+            CriterionVerdict(
+                **{
+                    key: value
+                    for key, value in verdict.items()
+                    if key != "pre_adjudication"
+                }
+            )
+            for verdict in result["verdicts"]
+        ]
+        result["bucket"] = _bucket(typed)
+    return updated
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path, help="Run directories to merge.")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--adjudications",
+        type=Path,
+        help="JSON file containing explicit human criterion decisions.",
+    )
     args = parser.parse_args(argv)
 
     reports = [
@@ -120,9 +200,17 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     meta, results = merge(reports, commits)
+    if args.adjudications:
+        raw = args.adjudications.read_bytes()
+        document = json.loads(raw)
+        entries = document.get("adjudications")
+        if not isinstance(entries, list):
+            raise SystemExit("adjudication file must contain an 'adjudications' list")
+        results = apply_human_adjudications(results, entries)
+        meta["adjudication_file_sha256"] = hashlib.sha256(raw).hexdigest()
     args.out.mkdir(parents=True, exist_ok=True)
     write_report(args.out, meta, results)
-    print(f"Merged {len(reports)} runs, {len(results)} cases -> {args.out}")
+    print(f"Merged {len(reports)} runs, {len(results)} repeat results -> {args.out}")
     return 0
 
 

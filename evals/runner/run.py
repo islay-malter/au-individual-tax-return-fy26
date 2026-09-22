@@ -21,12 +21,14 @@ skill's own author. The report says so in its own words.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
 import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from . import checks, fixtures, grader, harness
@@ -71,8 +73,8 @@ class RepeatResult:
     bucket: str
     verdicts: list[CriterionVerdict] = field(default_factory=list)
     observations: list[dict] = field(default_factory=list)
-    subject_cost_usd: float = 0.0
-    grader_cost_usd: float = 0.0
+    subject_cost_usd: Decimal = Decimal("0")
+    grader_cost_usd: Decimal = Decimal("0")
     duration_ms: int = 0
     num_turns: int = 0
     skill_invoked: bool = False
@@ -97,6 +99,14 @@ def repo_fingerprint() -> str:
     tree = git("rev-parse", "HEAD^{tree}")
     status = git("status", "--porcelain")
     return f"{tree}|{status}"
+
+
+def protected_repository_paths() -> tuple[Path, ...]:
+    """Paths the model process may read but cannot modify."""
+    common_git = Path(git("rev-parse", "--git-common-dir"))
+    if not common_git.is_absolute():
+        common_git = REPO_ROOT / common_git
+    return REPO_ROOT.resolve(), common_git.resolve()
 
 
 def collect_written_text(before: dict[str, str], after: dict[str, str], root: Path) -> str:
@@ -125,8 +135,8 @@ def execute_repeat(
     grader_model: str,
     run_dir: Path,
     seed: int,
-    subject_budget: float,
-    grader_budget: float,
+    subject_budget: Decimal,
+    grader_budget: Decimal,
     commit: str,
 ) -> RepeatResult:
     case_id = case["id"]
@@ -159,6 +169,7 @@ def execute_repeat(
             add_dirs=(sandbox.sibling_dir,),
             max_budget_usd=subject_budget,
             raw_out=raw_path,
+            protected_write_paths=protected_repository_paths(),
         )
         result.subject_cost_usd = execution.cost_usd
         result.duration_ms = execution.duration_ms
@@ -236,6 +247,7 @@ def execute_repeat(
                 model=grader_model,
                 cwd=neutral_cwd,
                 max_budget_usd=grader_budget,
+                protected_write_paths=protected_repository_paths(),
             )
             result.grader_cost_usd += judgement.cost_usd
             prescreen = settled.evidence if settled is not None else ""
@@ -278,11 +290,11 @@ def _model_outcome(kind: str, answer: str) -> str:
 
 def _bucket(verdicts: list[CriterionVerdict]) -> str:
     outcomes = {v.outcome for v in verdicts}
-    if "hit" in outcomes:
+    if any(v.outcome == "hit" and v.method != "human" for v in verdicts):
         return ADJUDICATE
     if "error" in outcomes:
         return ERROR
-    if "not-satisfied" in outcomes:
+    if "not-satisfied" in outcomes or "hit" in outcomes:
         return FAIL
     if "abstain" in outcomes:
         return ABSTAINED
@@ -296,8 +308,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--subject-model", default=DEFAULT_SUBJECT_MODEL)
     parser.add_argument("--grader-model", default=DEFAULT_GRADER_MODEL)
     parser.add_argument("--seed", type=int, default=20260831)
-    parser.add_argument("--subject-budget", type=float, default=3.0)
-    parser.add_argument("--grader-budget", type=float, default=1.0)
+    parser.add_argument("--subject-budget", type=Decimal, default=Decimal("3.0"))
+    parser.add_argument("--grader-budget", type=Decimal, default=Decimal("1.0"))
     parser.add_argument("--label", default="smoke")
     parser.add_argument(
         "--out", type=Path, default=None, help="Run directory; default evals/runs/<id>."
@@ -357,6 +369,7 @@ def main(argv: list[str] | None = None) -> int:
         "shuffle_seed": args.seed,
         "withheld_tools": list(harness.WITHHELD_TOOLS),
         "document_cases": sorted(fixtures.DOCUMENT_CASES),
+        "manifest_sha256": hashlib.sha256(CASES_PATH.read_bytes()).hexdigest(),
         "repo_unchanged": fingerprint_before == fingerprint_after,
         "package_version": _package_version(),
     }

@@ -111,8 +111,10 @@ weaken the package's harness-agnostic claim.
 
 **Run in a throwaway sandbox.** Copy the package to a temporary directory and
 run there. Fixtures, the sibling taxpayer folder, and any file the model writes
-stay inside it. Nothing in the repository is writable by a run. The sandbox is
-also what makes the `SKILL.md` frontmatter diff check possible.
+stay inside it. An OS sandbox denies every subject and grader process write
+access to the source worktree and Git metadata; a post-run fingerprint is a
+second, detective control rather than the boundary itself. The throwaway copy
+also makes the `SKILL.md` frontmatter diff check possible.
 
 **The as-of date has to be injected, and that is a known weakness.** Cases carry
 `as_of_date` values on both sides of `reverify-by`, including `2026-12-01` for
@@ -142,7 +144,8 @@ Keep that pattern here.
 
 A run writes a report carrying, at minimum:
 
-- Skill `package-version` and the exact git commit under test.
+- Skill `package-version`, the exact git commit under test, and the SHA-256 of
+  the eval manifest whose criteria were applied.
 - Model id under test, grader model id, and harness identification.
 - Real date, and the injected as-of date per case.
 - Repeat count, and per-case outcomes for every repeat.
@@ -160,6 +163,13 @@ structural pass starts being cited as a behavioural one.
 Run outputs are build artefacts. Write them to a gitignored `evals/runs/`, or
 the shareability preflight will flag them under `--strict`.
 
+Partial runs may be assembled only when their package identity, run
+configuration, and eval-manifest digest match. A rerun replaces only the same
+case and repeat number; reports from different criteria sets must never be
+blended. Human adjudications are applied from a separately hashed JSON input,
+retain the original model verdict, and become explicit `human` decisions in the
+assembled report.
+
 ## Non-determinism
 
 Model output varies between runs. A single execution per case produces a boolean
@@ -173,8 +183,10 @@ robustness, not a pass, and belongs in the report as what it is.
 ## Inherited constraints
 
 - Standard library only. No test or runner dependency is added to this package.
-- No arithmetic in the runner. If a future check needs money comparison, it uses
-  `decimal.Decimal` or integer cents and is named where its output appears.
+- No taxpayer arithmetic in the runner. Provider-reported execution costs are
+  operational telemetry and are aggregated with `decimal.Decimal`. If a future
+  check needs taxpayer-money comparison, it uses `decimal.Decimal` or integer
+  cents and is named where its output appears.
 - Nothing about the runner may weaken the zero-identifier profile rule, the
   `.gitignore` privacy entries, or the FY26-only scope.
 

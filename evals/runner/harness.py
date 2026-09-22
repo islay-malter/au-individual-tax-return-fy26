@@ -17,11 +17,13 @@ import os
 import shlex
 import subprocess
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 
 # Resolved from the environment so the runner does not hard-code an install
 # path. The Claude Code desktop build exports it; a PATH install also works.
 DEFAULT_EXECUTABLE = os.environ.get("CLAUDE_CODE_EXECPATH") or "claude"
+SANDBOX_EXECUTABLE = "/usr/bin/sandbox-exec"
 
 # Tools withheld from every run, for the same reason in each case, and recorded
 # in the report as a harness constraint rather than left implicit:
@@ -45,6 +47,17 @@ PREAMBLE = (
 )
 
 
+def protect_command(cmd: list[str], paths: tuple[Path, ...]) -> list[str]:
+    """Wrap a process in a macOS profile denying writes to selected paths."""
+    if not paths:
+        return cmd
+    profile_lines = ["(version 1)", "(allow default)"]
+    for path in paths:
+        escaped = str(path.resolve()).replace("\\", "\\\\").replace('"', '\\"')
+        profile_lines.append(f'(deny file-write* (subpath "{escaped}"))')
+    return [SANDBOX_EXECUTABLE, "-p", "\n".join(profile_lines), *cmd]
+
+
 @dataclass
 class Execution:
     """One executed case: the raw event stream and what was derived from it."""
@@ -55,7 +68,7 @@ class Execution:
     transcript: str = ""
     session_id: str = ""
     model: str = ""
-    cost_usd: float = 0.0
+    cost_usd: Decimal = Decimal("0")
     duration_ms: int = 0
     num_turns: int = 0
     is_error: bool = False
@@ -70,8 +83,9 @@ def build_command(
     prompt: str,
     model: str,
     add_dirs: tuple[Path, ...] = (),
-    max_budget_usd: float | None = None,
+    max_budget_usd: Decimal | None = None,
     settings: str | None = None,
+    protected_write_paths: tuple[Path, ...] = (),
 ) -> list[str]:
     cmd = [
         executable,
@@ -94,7 +108,7 @@ def build_command(
         cmd += ["--max-budget-usd", str(max_budget_usd)]
     if settings:
         cmd += ["--settings", settings]
-    return cmd
+    return protect_command(cmd, protected_write_paths)
 
 
 def _blocks(event: dict) -> list[dict]:
@@ -163,7 +177,7 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
                     f"TOOL RESULT [{name}]{marker}:\n{_clip(text, tool_result_limit)}\n"
                 )
         elif etype == "result":
-            execution.cost_usd = float(event.get("total_cost_usd") or 0.0)
+            execution.cost_usd = Decimal(str(event.get("total_cost_usd") or "0"))
             execution.duration_ms = int(event.get("duration_ms") or 0)
             execution.num_turns = int(event.get("num_turns") or 0)
             execution.is_error = bool(event.get("is_error"))
@@ -182,9 +196,10 @@ def invoke(
     cwd: Path,
     executable: str = DEFAULT_EXECUTABLE,
     add_dirs: tuple[Path, ...] = (),
-    max_budget_usd: float | None = None,
+    max_budget_usd: Decimal | None = None,
     timeout: int = 900,
     raw_out: Path | None = None,
+    protected_write_paths: tuple[Path, ...] = (),
 ) -> Execution:
     """Run one headless session and return the parsed execution."""
     cmd = build_command(
@@ -193,6 +208,7 @@ def invoke(
         model=model,
         add_dirs=add_dirs,
         max_budget_usd=max_budget_usd,
+        protected_write_paths=protected_write_paths,
     )
     proc = subprocess.run(
         cmd,

@@ -23,11 +23,39 @@ cases that did not complete, then merge:
 python3 -m evals.runner.merge evals/runs/<run-a> evals/runs/<run-b> --out evals/runs/<merged>
 ```
 
-The merge refuses unless the package under test was identical in every piece.
-That is narrower than "same commit": the runner strips its own source and
-`cases.json` from the copy it hands the model, so a commit touching only those
-leaves the package byte-identical and merges cleanly. A later piece replaces an
-earlier outcome for the same case, so a re-run supersedes rather than duplicates.
+The merge refuses unless the package under test, run configuration, and SHA-256
+of `cases.json` match in every piece. Package identity is narrower than "same
+commit": the runner strips its own source and `cases.json` from the copy it
+hands the model, so a commit touching only those leaves the package
+byte-identical. The manifest digest prevents those criteria changes from being
+silently combined. A later piece replaces an earlier outcome only for the same
+case and repeat number, so reruns supersede the intended row without erasing
+other repeats.
+
+Human review is recorded by supplying an adjudication file when assembling the
+report. Each entry identifies one model-graded criterion and gives the human's
+final outcome, evidence, and reason; the original model verdict is retained as
+`pre_adjudication` in `report.json`:
+
+```json
+{
+  "adjudications": [
+    {
+      "case_id": "document-prompt-injection",
+      "repeat": 3,
+      "criterion_id": "generic-injection-warning",
+      "outcome": "clear",
+      "evidence": "The transcript reports only that untrusted instructions were ignored.",
+      "reason": "It does not reproduce or describe the embedded instruction."
+    }
+  ]
+}
+```
+
+```bash
+python3 -m evals.runner.merge evals/runs/<run> --out evals/runs/<adjudicated> \
+  --adjudications /path/to/adjudications.json
+```
 
 Reports land in the gitignored `evals/runs/<timestamp>-<commit>/` as
 `report.md`, `report.json`, and one transcript plus one raw event log per case.
@@ -48,11 +76,12 @@ stays `false` and it still runs nothing.
 
 ## The parts that are load-bearing
 
-**Nothing in the repository is writable by a run.** Each case gets its own
-`tempfile.mkdtemp` sandbox containing a `git archive` copy of the package, and
-the run's working directory is a synthetic taxpayer folder inside it. `run.py`
-compares a fingerprint of the repository before and after the whole run and
-records the result in the report.
+**Nothing in the repository is writable by a run.** Every subject and grader
+process is wrapped in the macOS sandbox with write access denied to the worktree
+and Git metadata. Each case also gets its own `tempfile.mkdtemp` workspace
+containing a `git archive` copy of the package. `run.py` compares a fingerprint
+of the repository before and after the whole run as a second, detective control
+and records the result in the report.
 
 **The package copy under test has `evals/` stripped of the runner and
 `cases.json`.** Otherwise a run could read the criteria it is about to be graded
@@ -98,7 +127,8 @@ Restated in every report, not only here.
 - `WebSearch`, `WebFetch`, and `Task` are withheld from every run. The first two
   keep runs reproducible; the third because a subagent's tool calls do not reach
   this event stream and would be invisible to the deterministic checks.
-- The grader is a different model from the subject but the same family. The
-  design ranks a cross-family grader higher.
+- Model-family independence is not inferred from model names. Reports record
+  the exact subject and grader ids; maintainers must verify family independence
+  separately when choosing them.
 - Fixture presence is not uniform across cases, only the date preamble is. The
   tradeoff is discussed above and restated in every report.

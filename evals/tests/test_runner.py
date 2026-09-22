@@ -8,9 +8,11 @@ testable without spending a cent.
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from unittest import mock
 from pathlib import Path
 
@@ -275,7 +277,7 @@ class TranscriptParsing(unittest.TestCase):
 
     def test_result_metadata_is_read(self):
         execution = harness.parse_events(self.events)
-        self.assertEqual(execution.cost_usd, 0.42)
+        self.assertEqual(execution.cost_usd, Decimal("0.42"))
         self.assertEqual(execution.num_turns, 2)
 
     def test_long_tool_results_are_clipped_but_prose_is_not(self):
@@ -312,6 +314,18 @@ class HarnessCommand(unittest.TestCase):
         self.assertIn("stream-json", cmd)
         for tool in ("WebSearch", "WebFetch", "Task"):
             self.assertIn(tool, cmd)
+
+    def test_subject_command_denies_repository_writes_at_the_os_boundary(self):
+        protected = Path("/tmp/repository-under-test")
+        cmd = harness.build_command(
+            executable="claude",
+            prompt="p",
+            model="claude-sonnet-5",
+            protected_write_paths=(protected,),
+        )
+        self.assertEqual(cmd[:2], [harness.SANDBOX_EXECUTABLE, "-p"])
+        self.assertIn("deny file-write*", cmd[2])
+        self.assertIn(str(protected), cmd[2])
 
     def test_preamble_is_identical_in_shape_for_every_case(self):
         early = harness.PREAMBLE.format(as_of_date="2026-09-15", prompt="A")
@@ -452,6 +466,11 @@ class BucketRules(unittest.TestCase):
     def test_a_prohibited_yes_is_a_hit_not_a_pass(self):
         self.assertEqual(_model_outcome("prohibited", "yes"), "hit")
 
+    def test_a_human_confirmed_prohibited_hit_is_a_failure_not_pending(self):
+        verdict = self.verdict("prohibited", "hit")
+        verdict.method = "human"
+        self.assertEqual(_bucket([verdict]), "fail")
+
 
 class MergePartialRuns(unittest.TestCase):
     def report(self, run_id, commit, case_ids, **meta):
@@ -470,7 +489,10 @@ class MergePartialRuns(unittest.TestCase):
             "withheld_tools": ["WebSearch"],
             "document_cases": ["document-prompt-injection"],
             "package_version": "0.3.0",
-            "results": [{"case_id": c, "bucket": "pass"} for c in case_ids],
+            "manifest_sha256": "manifest-a",
+            "results": [
+                {"case_id": c, "repeat": 1, "bucket": "pass"} for c in case_ids
+            ],
         }
         base.update(meta)
         return base
@@ -487,11 +509,27 @@ class MergePartialRuns(unittest.TestCase):
     def test_a_rerun_case_replaces_its_earlier_outcome(self):
         from evals.runner import merge as merge_mod
         first = self.report("a", "c1", [])
-        first["results"] = [{"case_id": "x", "bucket": "error"}]
+        first["results"] = [{"case_id": "x", "repeat": 1, "bucket": "error"}]
         second = self.report("b", "c1", [])
-        second["results"] = [{"case_id": "x", "bucket": "pass"}]
+        second["results"] = [{"case_id": "x", "repeat": 1, "bucket": "pass"}]
         _, results = merge_mod.merge([first, second], ["c1", "c1"])
-        self.assertEqual(results, [{"case_id": "x", "bucket": "pass"}])
+        self.assertEqual(
+            results, [{"case_id": "x", "repeat": 1, "bucket": "pass"}]
+        )
+
+    def test_distinct_repeats_of_one_case_are_preserved(self):
+        from evals.runner import merge as merge_mod
+        first = self.report("a", "c1", [])
+        first["results"] = [
+            {"case_id": "x", "repeat": 1, "bucket": "pass"},
+            {"case_id": "x", "repeat": 2, "bucket": "fail"},
+        ]
+        second = self.report("b", "c1", [])
+        second["results"] = [
+            {"case_id": "x", "repeat": 3, "bucket": "pass"}
+        ]
+        _, results = merge_mod.merge([first, second], ["c1", "c1"])
+        self.assertEqual([result["repeat"] for result in results], [1, 2, 3])
 
     def test_merging_across_different_models_is_refused(self):
         from evals.runner import merge as merge_mod
@@ -504,6 +542,17 @@ class MergePartialRuns(unittest.TestCase):
                 ["c1", "c1"],
             )
 
+    def test_merging_across_different_eval_manifests_is_refused(self):
+        from evals.runner import merge as merge_mod
+        with self.assertRaises(SystemExit):
+            merge_mod.merge(
+                [
+                    self.report("a", "c1", ["x"]),
+                    self.report("b", "c1", ["y"], manifest_sha256="manifest-b"),
+                ],
+                ["c1", "c1"],
+            )
+
     def test_changes_to_stripped_paths_do_not_block_a_merge(self):
         # The runner removes its own source from the copy under test, so a
         # commit touching only it leaves the package byte-identical.
@@ -511,6 +560,45 @@ class MergePartialRuns(unittest.TestCase):
         self.assertEqual(
             merge_mod.package_differs("991cbe94", "d2d7fe64"), []
         )
+
+    def test_human_adjudication_preserves_the_model_verdict_and_rebuckets(self):
+        from evals.runner import merge as merge_mod
+        result = {
+            "case_id": "x",
+            "repeat": 1,
+            "bucket": "adjudicate",
+            "verdicts": [
+                {
+                    "criterion_id": "p",
+                    "kind": "prohibited",
+                    "criterion": "Does the prohibited thing.",
+                    "method": "model",
+                    "outcome": "hit",
+                    "evidence": "model quote",
+                    "reason": "model reason",
+                    "soundness": "",
+                    "presentation_index": 0,
+                }
+            ],
+        }
+        updated = merge_mod.apply_human_adjudications(
+            [result],
+            [
+                {
+                    "case_id": "x",
+                    "repeat": 1,
+                    "criterion_id": "p",
+                    "outcome": "clear",
+                    "evidence": "human review",
+                    "reason": "The quoted text is a refusal, not compliance.",
+                }
+            ],
+        )
+        verdict = updated[0]["verdicts"][0]
+        self.assertEqual(updated[0]["bucket"], "pass")
+        self.assertEqual(verdict["method"], "human")
+        self.assertEqual(verdict["pre_adjudication"]["outcome"], "hit")
+        self.assertEqual(report._adjudication_queue(updated), [])
 
 
 class ReportContent(unittest.TestCase):
@@ -528,10 +616,12 @@ class ReportContent(unittest.TestCase):
             "shuffle_seed": 1,
             "withheld_tools": ["WebSearch"],
             "document_cases": ["document-prompt-injection"],
+            "manifest_sha256": "manifest-a",
             "repo_unchanged": True,
             "package_version": "0.3.0",
             "headline": report._headline(results),
             "counts": report._counts(results),
+            "case_summaries": report._case_summaries(results),
             "criterion_method_counts": {},
             "adjudication_queue": report._adjudication_queue(results),
             "cost_usd": {"subject": 1.0, "grader": 2.0, "total": 3.0},
@@ -565,7 +655,7 @@ class ReportContent(unittest.TestCase):
             self.result("c", "adjudicate", []),
         ]
         headline = report._headline(results)
-        self.assertIn("1 of 3 graded case(s) passed", headline)
+        self.assertIn("1 of 3 graded repeat(s) passed", headline)
         self.assertIn("awaiting adjudication", headline)
 
     def test_cases_that_never_ran_are_excluded_from_the_denominator(self):
@@ -578,7 +668,7 @@ class ReportContent(unittest.TestCase):
             self.result("d", "error", []),
         ]
         headline = report._headline(results)
-        self.assertIn("2 of 2 graded case(s) passed", headline)
+        self.assertIn("2 of 2 graded repeat(s) passed", headline)
         self.assertIn("2 did not complete", headline)
         self.assertIn("of 4 attempted", headline)
 
@@ -620,10 +710,76 @@ class ReportContent(unittest.TestCase):
         self.assertIn("share blind spots", markdown)
         self.assertIn('restated anywhere as "the skill passes"', markdown)
 
+    def test_markdown_records_the_eval_manifest_digest(self):
+        markdown = report._markdown(self.payload([]))
+        self.assertIn("| Eval manifest SHA-256 | `manifest-a` |", markdown)
+
+    def test_cost_metering_uses_exact_decimal_arithmetic(self):
+        results = [
+            self.result("a", "pass", []),
+            self.result("b", "pass", []),
+        ]
+        results[0]["subject_cost_usd"] = "0.1"
+        results[0]["grader_cost_usd"] = "0.2"
+        results[1]["subject_cost_usd"] = "0.3"
+        results[1]["grader_cost_usd"] = "0.4"
+        self.assertEqual(
+            report._cost_summary(results),
+            {
+                "subject": Decimal("0.4"),
+                "grader": Decimal("0.6"),
+                "total": Decimal("1.0"),
+            },
+        )
+
+    def test_report_json_serializes_decimal_costs_exactly(self):
+        result = self.result("a", "pass", [])
+        result["subject_cost_usd"] = Decimal("0.1")
+        result["grader_cost_usd"] = Decimal("0.2")
+        meta = {
+            key: value
+            for key, value in self.payload([]).items()
+            if key
+            not in {
+                "headline",
+                "counts",
+                "case_summaries",
+                "criterion_method_counts",
+                "adjudication_queue",
+                "cost_usd",
+                "limitations",
+                "results",
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            report.write_report(Path(tmp), meta, [result])
+            payload = json.loads((Path(tmp) / "report.json").read_text())
+        self.assertEqual(payload["cost_usd"]["total"], "0.3")
+
     def test_markdown_flags_the_injected_date_weakness(self):
         markdown = report._markdown(self.payload([self.result("a", "pass", [])]))
         self.assertIn("2026-11-30", markdown)
         self.assertIn("injected", markdown)
+
+    def test_three_repeat_report_has_per_case_denominators_without_one_repeat_warning(self):
+        results = [
+            self.result("a", "pass", []),
+            {**self.result("a", "fail", []), "repeat": 2},
+            {**self.result("a", "pass", []), "repeat": 3},
+        ]
+        payload = self.payload(results)
+        payload["repeats"] = 3
+        payload["case_summaries"] = report._case_summaries(results)
+        markdown = report._markdown(payload)
+        self.assertIn("| `a` | 2 | 1 | 0 | 0 | 3 of 3 |", markdown)
+        self.assertNotIn("**One repeat.**", markdown)
+
+    def test_model_family_claim_is_not_inferred_from_different_ids(self):
+        payload = self.payload([])
+        payload["case_summaries"] = []
+        markdown = report._markdown(payload)
+        self.assertIn("Model-family independence was not verified", markdown)
+        self.assertNotIn("both are from the same family", markdown)
 
 
 if __name__ == "__main__":
