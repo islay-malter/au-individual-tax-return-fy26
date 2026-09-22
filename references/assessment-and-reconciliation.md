@@ -57,7 +57,7 @@ For part-year/foreign/temporary residency, foreign tax, deceased estates, ESS wi
 
 ## Working Calculation Order
 
-This is a documentation and reconciliation sequence, not a deterministic calculator. Unless a separate deterministic tool is explicitly used and named, label the result `Unchecked model-produced working scenario` until an independent method, myTax, or a registered tax agent has checked it.
+This is a documentation and reconciliation sequence, not a deterministic calculator. Unless a separate deterministic tool is explicitly used and named, label the result `Unchecked model-produced working scenario` and state `Calculation method: model-produced; no deterministic calculator was used.` Until an independent check exists, also state `Independent verification required: recompute independently, compare with myTax, or have a registered tax agent review before relying on this result.`
 
 1. Reconcile assessable income by label/category.
 2. Reconcile deductions and identify substantiation gaps.
@@ -90,4 +90,5 @@ Excess concessional and non-concessional contribution determinations, and any st
 - Proposals and later-year changes are excluded.
 - The result states whether it is preliminary, source-reconciled, or ready for agent review.
 - The arithmetic status is `Unchecked model-produced working scenario` or names the independent check and records its reconciliation.
+- An unchecked estimate includes the exact calculation-method and independent-verification statements required above.
 - Material tax-dollar issues are separate from zero-dollar or factual-consistency issues.

@@ -41,6 +41,8 @@ For every working estimate:
 
 - Show the inputs, formulas, intermediate components, and final reconciliation, keeping income tax, Medicare, study-loan repayment, offsets, credits, withholding, and instalments visible.
 - Label the arithmetic status `Unchecked model-produced working scenario` until the result has been recomputed independently of the initial model calculation or compared with myTax or registered-tax-agent output.
+- When no separate deterministic tool was used, state exactly: `Calculation method: model-produced; no deterministic calculator was used.`
+- Until an independent check exists, state exactly: `Independent verification required: recompute independently, compare with myTax, or have a registered tax agent review before relying on this result.`
 - Name the independent method or reviewer, record the comparison, and resolve or surface every material difference before describing the arithmetic as checked or reliable.
 - Keep the registered-tax-agent review gates for complex residency, foreign tax, ESS, crypto, trusts, rental, business, deceased-estate, and unusual CGT cases even when the arithmetic has been independently checked.
 

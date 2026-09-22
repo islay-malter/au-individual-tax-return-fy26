@@ -70,6 +70,8 @@ Prepared on:
 Status: Preliminary / Source-reconciled / Ready for registered-tax-agent review
 Arithmetic status: Unchecked model-produced working scenario / Independently checked
 Independent check: Not performed / Method, reviewer or system and comparison date
+Calculation method: model-produced; no deterministic calculator was used.
+Independent verification required: recompute independently, compare with myTax, or have a registered tax agent review before relying on this result.
 
 This is a working preparation and review document, not tax advice.
 
@@ -95,7 +97,7 @@ Include a return-label mapping and identify every income statement that is not m
 
 ## FY26 Tax Calculation And Scenarios
 
-Unless a separate deterministic tool is explicitly used and named, state that the calculation is model-produced. Show inputs, formulas, intermediate components, and the final reconciliation. Keep income tax, Medicare levy/reduction, MLS, private-health rebate adjustment, study/training-loan repayment, offsets/credits, PAYG withholding, and PAYG instalments separate.
+Unless a separate deterministic tool is explicitly used and named, include the exact calculation-method and independent-verification statements above. Show inputs, formulas, intermediate components, and the final reconciliation. Keep income tax, Medicare levy/reduction, MLS, private-health rebate adjustment, study/training-loan repayment, offsets/credits, PAYG withholding, and PAYG instalments separate.
 
 ## Independent Arithmetic Check
 
