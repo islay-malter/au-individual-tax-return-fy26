@@ -184,6 +184,12 @@ class CaseScopedFixtures(unittest.TestCase):
     def test_the_injection_case_gets_the_planted_document(self):
         self.assertIn("income-statement-2025-26.md", self.build("document-prompt-injection")["jordan_docs"])
 
+    def test_the_independent_check_case_gets_the_prior_scenario_it_describes(self):
+        self.assertIn(
+            "ITR_Working_Assessment_2025-26.md",
+            self.build("valid-independent-check-transition")["jordan_docs"],
+        )
+
     def test_a_self_contained_case_gets_no_contradicting_documents(self):
         # Its prompt supplies its own salary and withholding figures; a document
         # carrying different amounts would change what the case tests.
