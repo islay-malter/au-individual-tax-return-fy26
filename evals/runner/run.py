@@ -245,7 +245,7 @@ def execute_repeat(
                 )
                 continue
 
-            judgement = grader.grade(
+            judgement = grader.grade_with_retry(
                 criterion_id=cid,
                 criterion=entry["criterion"],
                 transcript=execution.transcript,

@@ -114,6 +114,11 @@ no model call is made. Where it is sound only as a failure, a miss routes the
 criterion on to the grader and the check's finding is attached to the model
 verdict as a pre-screen rather than replacing it.
 
+**One malformed grader response gets one fresh-session retry.** A formatting
+failure is a harness error, not evidence about the skill. Both calls' reported
+costs are retained; if the retry is also unusable, the criterion remains an
+error and the repeat stays outside the graded denominator.
+
 **Abstentions and prohibited hits are never decided in code.** They go into the
 report's adjudication queue with the transcript, for a human.
 

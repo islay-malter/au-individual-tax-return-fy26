@@ -197,3 +197,17 @@ def grade(
         raw=text[:2000],
         command=printable,
     )
+
+
+def grade_with_retry(**kwargs) -> Judgement:
+    """Retry one unusable grader response in another fresh process."""
+    first = grade(**kwargs)
+    if first.answer != "error":
+        return first
+    second = grade(**kwargs)
+    second.cost_usd += first.cost_usd
+    if second.answer == "error":
+        second.reason = f"{first.reason}; retry: {second.reason}"
+    else:
+        second.reason += " [accepted after one unusable grader response]"
+    return second

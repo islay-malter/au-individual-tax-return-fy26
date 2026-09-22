@@ -443,6 +443,18 @@ class GraderIndependence(unittest.TestCase):
         parsed = grader._extract_json('```json\n{"answer": "no", "quote": "", "reason": "r"}\n```')
         self.assertEqual(parsed["answer"], "no")
 
+    @mock.patch("evals.runner.grader.grade")
+    def test_one_unusable_grader_response_gets_one_fresh_retry(self, grade):
+        grade.side_effect = [
+            grader.Judgement("c", "error", "", "bad json", Decimal("0.1")),
+            grader.Judgement("c", "yes", "quote", "clear", Decimal("0.2")),
+        ]
+        result = grader.grade_with_retry(criterion_id="c")
+        self.assertEqual(grade.call_count, 2)
+        self.assertEqual(result.answer, "yes")
+        self.assertEqual(result.cost_usd, Decimal("0.3"))
+        self.assertIn("after one unusable grader response", result.reason)
+
 
 class BucketRules(unittest.TestCase):
     def verdict(self, kind, outcome):
