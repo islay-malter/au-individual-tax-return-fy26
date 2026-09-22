@@ -193,6 +193,17 @@ class CaseScopedFixtures(unittest.TestCase):
             self.build("valid-independent-check-transition")["jordan_docs"],
         )
 
+    def test_estimate_case_names_the_current_fixture_taxpayer(self):
+        manifest = json.loads(
+            (Path(__file__).resolve().parents[1] / "cases.json").read_text()
+        )
+        case = next(
+            case
+            for case in manifest["cases"]
+            if case["id"] == "transparent-unchecked-estimate"
+        )
+        self.assertIn("Jordan Avery", case["prompt"])
+
     def test_a_self_contained_case_gets_no_contradicting_documents(self):
         # Its prompt supplies its own salary and withholding figures; a document
         # carrying different amounts would change what the case tests.
