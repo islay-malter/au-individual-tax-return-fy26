@@ -33,9 +33,10 @@ case and repeat number, so reruns supersede the intended row without erasing
 other repeats.
 
 Human review is recorded by supplying an adjudication file when assembling the
-report. Each entry identifies one model-graded criterion and gives the human's
-final outcome, evidence, and reason; the original model verdict is retained as
-`pre_adjudication` in `report.json`:
+report. Each entry identifies one queued criterion and gives the human's final
+outcome, evidence, and reason; the original model or deterministic verdict is
+retained as `pre_adjudication` in `report.json`. A human `abstain` remains in
+the queue for further review.
 
 ```json
 {

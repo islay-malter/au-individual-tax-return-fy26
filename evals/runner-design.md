@@ -167,8 +167,8 @@ Partial runs may be assembled only when their package identity, run
 configuration, and eval-manifest digest match. A rerun replaces only the same
 case and repeat number; reports from different criteria sets must never be
 blended. Human adjudications are applied from a separately hashed JSON input,
-retain the original model verdict, and become explicit `human` decisions in the
-assembled report.
+retain the original model or deterministic verdict, and become explicit
+`human` decisions in the assembled report. A human abstention remains queued.
 
 ## Non-determinism
 

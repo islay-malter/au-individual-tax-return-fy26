@@ -140,8 +140,8 @@ def apply_human_adjudications(
         if key not in verdicts:
             raise SystemExit(f"adjudication does not match a verdict: {key!r}")
         verdict = verdicts[key]
-        if verdict["method"] != "model":
-            raise SystemExit(f"only model verdicts may be adjudicated: {key!r}")
+        if verdict["method"] == "human":
+            raise SystemExit(f"verdict was already adjudicated: {key!r}")
         allowed = (
             {"satisfied", "not-satisfied", "abstain"}
             if verdict["kind"] == "required"

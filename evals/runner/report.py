@@ -93,11 +93,13 @@ def _adjudication_queue(results: list[dict]) -> list[dict]:
     queue = []
     for result in results:
         for verdict in result["verdicts"]:
-            if verdict["method"] == "human" or verdict["outcome"] not in {
+            if verdict["outcome"] not in {
                 "hit",
                 "abstain",
                 "error",
             }:
+                continue
+            if verdict["method"] == "human" and verdict["outcome"] != "abstain":
                 continue
             queue.append(
                 {

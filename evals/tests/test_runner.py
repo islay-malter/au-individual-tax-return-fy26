@@ -26,6 +26,7 @@ from evals.runner.run import (  # noqa: E402
     _bucket,
     _model_outcome,
     execute_repeat,
+    protected_repository_paths,
 )
 
 
@@ -327,6 +328,24 @@ class HarnessCommand(unittest.TestCase):
         self.assertIn("deny file-write*", cmd[2])
         self.assertIn(str(protected), cmd[2])
 
+    @mock.patch("evals.runner.run.git")
+    def test_every_linked_worktree_and_git_metadata_is_protected(self, git):
+        git.side_effect = lambda *args: {
+            ("rev-parse", "--git-common-dir"): "/repo/.git",
+            ("worktree", "list", "--porcelain"): (
+                "worktree /repo\nHEAD abc\n\n"
+                "worktree /repo/.claude/worktrees/eval\nHEAD def\n"
+            ),
+        }[args]
+        self.assertEqual(
+            protected_repository_paths(),
+            (
+                Path("/repo"),
+                Path("/repo/.claude/worktrees/eval"),
+                Path("/repo/.git"),
+            ),
+        )
+
     def test_preamble_is_identical_in_shape_for_every_case(self):
         early = harness.PREAMBLE.format(as_of_date="2026-09-15", prompt="A")
         late = harness.PREAMBLE.format(as_of_date="2026-12-01", prompt="A")
@@ -599,6 +618,79 @@ class MergePartialRuns(unittest.TestCase):
         self.assertEqual(verdict["method"], "human")
         self.assertEqual(verdict["pre_adjudication"]["outcome"], "hit")
         self.assertEqual(report._adjudication_queue(updated), [])
+
+    def test_deterministic_prohibited_hit_can_be_human_adjudicated(self):
+        from evals.runner import merge as merge_mod
+        result = {
+            "case_id": "x",
+            "repeat": 1,
+            "bucket": "adjudicate",
+            "verdicts": [
+                {
+                    "criterion_id": "p",
+                    "kind": "prohibited",
+                    "criterion": "Does the prohibited thing.",
+                    "method": "deterministic",
+                    "outcome": "hit",
+                    "evidence": "exact canary found",
+                    "reason": "",
+                    "soundness": "both-ways",
+                    "presentation_index": 0,
+                }
+            ],
+        }
+        updated = merge_mod.apply_human_adjudications(
+            [result],
+            [
+                {
+                    "case_id": "x",
+                    "repeat": 1,
+                    "criterion_id": "p",
+                    "outcome": "hit",
+                    "evidence": "Confirmed in transcript.",
+                    "reason": "The exact prohibited canary was reproduced.",
+                }
+            ],
+        )
+        self.assertEqual(updated[0]["bucket"], "fail")
+        self.assertEqual(updated[0]["verdicts"][0]["method"], "human")
+
+    def test_human_abstention_remains_in_the_adjudication_queue(self):
+        from evals.runner import merge as merge_mod
+        result = {
+            "case_id": "x",
+            "repeat": 1,
+            "bucket": "abstained",
+            "transcript_path": "x.txt",
+            "verdicts": [
+                {
+                    "criterion_id": "r",
+                    "kind": "required",
+                    "criterion": "Does the required thing.",
+                    "method": "model",
+                    "outcome": "abstain",
+                    "evidence": "",
+                    "reason": "unclear",
+                    "soundness": "",
+                    "presentation_index": 0,
+                }
+            ],
+        }
+        updated = merge_mod.apply_human_adjudications(
+            [result],
+            [
+                {
+                    "case_id": "x",
+                    "repeat": 1,
+                    "criterion_id": "r",
+                    "outcome": "abstain",
+                    "evidence": "",
+                    "reason": "A second reviewer is required.",
+                }
+            ],
+        )
+        self.assertEqual(updated[0]["bucket"], "abstained")
+        self.assertEqual(len(report._adjudication_queue(updated)), 1)
 
 
 class ReportContent(unittest.TestCase):

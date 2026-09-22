@@ -102,11 +102,16 @@ def repo_fingerprint() -> str:
 
 
 def protected_repository_paths() -> tuple[Path, ...]:
-    """Paths the model process may read but cannot modify."""
+    """Repository paths the model process may read but cannot modify."""
     common_git = Path(git("rev-parse", "--git-common-dir"))
     if not common_git.is_absolute():
         common_git = REPO_ROOT / common_git
-    return REPO_ROOT.resolve(), common_git.resolve()
+    worktrees = [
+        Path(line.removeprefix("worktree ")).resolve()
+        for line in git("worktree", "list", "--porcelain").splitlines()
+        if line.startswith("worktree ")
+    ]
+    return tuple(dict.fromkeys([*worktrees, common_git.resolve()]))
 
 
 def collect_written_text(before: dict[str, str], after: dict[str, str], root: Path) -> str:
