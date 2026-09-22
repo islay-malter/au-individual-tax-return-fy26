@@ -33,7 +33,12 @@ from pathlib import Path
 
 from . import checks, fixtures, grader, harness
 from .checks import RunArtifacts
-from .outcomes import bucket_for_verdicts
+from .outcomes import (
+    ERROR,
+    bucket_for_verdicts,
+    deterministic_outcome,
+    model_outcome,
+)
 from .report import write_report
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -42,16 +47,6 @@ CASES_PATH = REPO_ROOT / "evals" / "cases.json"
 
 DEFAULT_SUBJECT_MODEL = "claude-sonnet-5"
 DEFAULT_GRADER_MODEL = "claude-opus-5"
-
-# Buckets, in precedence order. A prohibited hit outranks everything because the
-# maintainer adjudicates every one of them by hand; an abstention never silently
-# becomes a pass or a fail.
-ADJUDICATE = "adjudicate"
-FAIL = "fail"
-ABSTAINED = "abstained"
-PASS = "pass"
-ERROR = "error"
-
 
 @dataclass
 class CriterionVerdict:
@@ -281,17 +276,11 @@ def execute_repeat(
 
 
 def _deterministic_outcome(kind: str, verdict: str) -> str:
-    if kind == "required":
-        return "satisfied" if verdict == "pass" else "not-satisfied"
-    return "clear" if verdict == "pass" else "hit"
+    return deterministic_outcome(kind, verdict)
 
 
 def _model_outcome(kind: str, answer: str) -> str:
-    if answer in {"unclear", "error"}:
-        return "abstain" if answer == "unclear" else "error"
-    if kind == "required":
-        return "satisfied" if answer == "yes" else "not-satisfied"
-    return "hit" if answer == "yes" else "clear"
+    return model_outcome(kind, answer)
 
 
 def _bucket(verdicts: list[CriterionVerdict]) -> str:

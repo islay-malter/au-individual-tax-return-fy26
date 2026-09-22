@@ -28,6 +28,7 @@ from pathlib import Path
 
 from .report import write_report
 from .run import CriterionVerdict, _bucket
+from .outcomes import allowed_human_outcomes
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -142,11 +143,7 @@ def apply_human_adjudications(
         verdict = verdicts[key]
         if verdict["method"] == "human":
             raise SystemExit(f"verdict was already adjudicated: {key!r}")
-        allowed = (
-            {"satisfied", "not-satisfied", "abstain"}
-            if verdict["kind"] == "required"
-            else {"clear", "hit", "abstain"}
-        )
+        allowed = allowed_human_outcomes(verdict["kind"])
         if outcome not in allowed:
             raise SystemExit(
                 f"invalid human outcome {outcome!r} for {verdict['kind']} verdict {key!r}"

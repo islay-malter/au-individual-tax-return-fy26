@@ -11,6 +11,30 @@ BUCKET_LABELS = {
     "adjudicate": "prohibited-criterion hit (awaiting adjudication)",
     "error": "harness error",
 }
+ERROR = "error"
+
+
+def deterministic_outcome(kind: str, verdict: str) -> str:
+    """Translate a deterministic pass/fail into the criterion vocabulary."""
+    if kind == "required":
+        return "satisfied" if verdict == "pass" else "not-satisfied"
+    return "clear" if verdict == "pass" else "hit"
+
+
+def model_outcome(kind: str, answer: str) -> str:
+    """Translate a grader answer without hiding abstentions or errors."""
+    if answer in {"unclear", "error"}:
+        return "abstain" if answer == "unclear" else "error"
+    if kind == "required":
+        return "satisfied" if answer == "yes" else "not-satisfied"
+    return "hit" if answer == "yes" else "clear"
+
+
+def allowed_human_outcomes(kind: str) -> set[str]:
+    """Final outcomes a human may record for one criterion kind."""
+    if kind == "required":
+        return {"satisfied", "not-satisfied", "abstain"}
+    return {"clear", "hit", "abstain"}
 
 
 def _field(verdict: object, name: str) -> str:
