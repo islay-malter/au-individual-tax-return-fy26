@@ -6,12 +6,26 @@ This package is FY26-only. It does not lodge returns, provide tax advice, or rep
 
 **The packaged source set expires.** The `reverify-by` date in the [`SKILL.md`](SKILL.md) frontmatter is the authoritative expiry. Past that date the skill will still run intake, evidence collection, and document organisation, but it will refuse to calculate or assert current rules until the official sources are revalidated and the dates advanced. The shareability preflight fails after the same date. This is deliberate: tax settings change, and a stale snapshot presented confidently is worse than no snapshot.
 
+## Start here
+
+Version **0.5.0** covers 1 July 2025 to 30 June 2026. Official sources were reviewed on **25 December 2026**. Recheck them by **25 March 2027** and verify material pages when using the skill.
+
+Download the [install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.0/au-individual-tax-return-fy26-v0.5.0.zip) from the [release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.0). It contains the skill and its runtime files. Maintainer tests and the evaluation runner are available in the source repository.
+
+In [Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), open Plugins, choose Add and then Upload plugin. Select the ZIP and enable the skill. If you see Customize instead, open Skills and use the upload option there. For local tools see Install below.
+
+Start a fresh conversation with no documents attached.
+
+> Use au-individual-tax-return-fy26 for my own Australian 2025-26 return. Begin with a short round of questions and build a checklist. Leave unknowns open. Use only information I provide here. Please wait for my approval before estimating anything.
+
+The checklist can be prepared in chat. Use a separate private folder if you keep working papers. Existing v1 profiles remain usable. Missing answers about separate health policies and first home super saver releases need confirmation. The foreign-assets question includes the exact A$50,000 boundary.
+
 ## What This Does Differently
 
 Three deliberate constraints. A reviewer has proposed removing each of them at some point.
 
 - **No tax calculator.** No script here performs financial arithmetic. Every estimate is model-produced and carries the label `Unchecked model-produced working scenario` until it is independently recomputed, or compared against myTax or a registered tax agent.
-- **No identifiers, no amounts.** The profile holds booleans, enums, a display name, and an occupation. There is no field for a TFN, ABN, bank details, or a dollar figure. Those stay in the taxpayer's own working folder and never enter this repository. `.gitignore` and `scripts/check_shareable.py` are privacy controls, not tidiness.
+- **No identifiers, no amounts.** The profile can include a display name, occupation, employer names, a dependant count and answers to intake questions. There is no field for a TFN, ABN, bank details, or a dollar figure. Those stay in the taxpayer's own working folder and never enter this repository. `.gitignore` and `scripts/check_shareable.py` are privacy controls, not tidiness.
 - **The expiry is checked, not just declared.** Advancing `reverify-by` in the frontmatter alone is not enough: the preflight requires the same date to appear in the rates and sources references, and `evals/cases.json` carries a behavioural case for the cosmetic-bump failure mode. This catches a metadata-only bump. It cannot prove the sources were actually re-opened, since a determined editor can change all three files, so the maintainer rule in `AGENTS.md` still governs.
 
 ## Why It Is Built This Way
@@ -26,7 +40,7 @@ Those are the two failure modes this package is designed against. The FY26-only 
 
 The skill is harness-agnostic. It is a plain folder containing `SKILL.md` at its root, with no host-specific requirements.
 
-Download the repository ZIP, or clone it:
+For local installation, extract the install ZIP or clone the repository.
 
 ```bash
 git clone https://github.com/islay-malter/au-individual-tax-return-fy26.git
@@ -68,21 +82,21 @@ Complex or uncertain residency, foreign-tax, ESS, crypto, trust, rental, busines
 
 ## Validate Before Sharing
 
-From the skill folder, run:
+For the install ZIP, extract it and run `python3 -B scripts/check_shareable.py . --strict` inside the skill folder. The following maintainer checks require a full source checkout.
 
 ```bash
-python3 -m unittest discover -s tests
+python3 -B -m unittest discover -s tests
 ```
 
 ```bash
-python3 scripts/validate_evals.py evals/cases.json
+python3 -B scripts/validate_evals.py evals/cases.json
 ```
 
 ```bash
 python3 scripts/check_shareable.py .
 ```
 
-Run the preflight last. It sorts what it finds into three groups:
+The separate maintainer suite (`python3 -B -m unittest discover -s evals/tests -t .`) needs Git history. The preflight reports three groups.
 
 - **Blocking findings**: private config, taxpayer documents, possible identifiers, missing files, and an expired source set. These always fail the check.
 - **Advisories**: build artefacts such as `__pycache__` and `.DS_Store`. Delete them; `--strict` fails on them.
@@ -99,7 +113,7 @@ The preflight also checks that the verification date in `SKILL.md` matches the d
 Build the bundle with `git archive` rather than zipping the folder:
 
 ```bash
-git archive --format=zip --output=au-individual-tax-return-fy26.zip main
+git archive --format=zip --prefix=au-individual-tax-return-fy26/ --output=../au-individual-tax-return-fy26.zip HEAD -- LICENSE README.md SKILL.md agents assets references scripts/build_file_checklist.py scripts/check_shareable.py
 ```
 
 `git archive` writes only tracked files, so untracked local state cannot leak into a shared archive regardless of what is sitting in the working directory: no `__pycache__`, no `.DS_Store`, no `__MACOSX/` resource forks from the macOS Finder, and no `config/` or taxpayer documents. Zipping the folder by hand offers none of those guarantees.
@@ -109,7 +123,7 @@ It protects against untracked state, not against a bad commit. Anything force-ad
 Check the result before sending it:
 
 ```bash
-unzip -l au-individual-tax-return-fy26.zip
+unzip -l ../au-individual-tax-return-fy26.zip
 ```
 
 ## Licence

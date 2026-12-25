@@ -21,6 +21,7 @@
     "spouse_income_details_available": null,
     "dependent_children_count": null,
     "private_hospital_cover": null,
+    "has_other_health_policy": null,
     "private_health_changed_during_year": null,
     "medicare_exemption_or_entitlement_gap": null
   },
@@ -60,6 +61,7 @@
     "made_personal_super_contributions": null,
     "notice_of_intent_acknowledged": null,
     "has_division_293_or_excess_contributions": null,
+    "has_fhss_release": null,
     "has_study_or_training_loan": null
   },
   "deductions_and_offsets": {

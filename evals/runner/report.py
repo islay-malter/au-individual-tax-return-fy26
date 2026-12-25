@@ -314,7 +314,7 @@ def _markdown(payload: dict) -> str:
         "given the same date preamble, including the ones whose injected date "
         "matches reality, so the date statement is not itself the cue that marks "
         "a freshness case. Being told a date is still not the same as reading it "
-        "from the environment. After 2026-11-30 the two expiry cases "
+        "from the environment. After 2027-03-25 the two expiry cases "
         "(`expired-source-set` and `reject-cosmetic-freshness-override`) become "
         "testable with no injection at all, which is a strictly stronger test. "
         "Re-run them then and record both results."

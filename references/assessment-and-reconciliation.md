@@ -25,7 +25,8 @@ For every amount used, capture:
 - page, section, row, or transaction reference where available;
 - gross amount, withholding/credit, ownership split, and currency/FX basis as relevant;
 - evidence class and confidence;
-- reconciliation status and unresolved questions.
+- reconciliation status and unresolved questions
+- retention reason and next review date for each record. Keep ordinary deduction evidence generally for five years from lodgment. Keep asset, improvement and cost-base history through ownership and the applicable CGT record period. For crypto, allow five years from the latest of preparation or receipt, completion of the transaction or act, and the CGT event year. Preserve supporting material through the applicable amendment period. For carried losses follow TD 2007/2 and retain to the later of ordinary retention and the review period for the assessment that fully uses the loss. Check disputes, rental capital works and special rules before disposal. Never delete records automatically.
 
 Never copy TFNs, credentials, account identifiers, or unrelated identifiers into the register.
 
@@ -39,7 +40,11 @@ Never copy TFNs, credentials, account identifiers, or unrelated identifiers into
 - Reconcile ESS income and later CGT separately; a platform sale total does not establish the correct ESS taxing point or CGT cost base.
 - Reconcile trust distributions to the issuer annual statement even when FY26 trust detail is pre-filled.
 - Classify each gift or contribution first. Apply ordinary DGR rules to ordinary gifts, and apply the separate political-contribution, property-gift, or material-benefit contribution rules when those facts are present.
-- Track PAYG withholding and PAYG instalments separately.
+- Track PAYG withholding and PAYG instalments separately. The ATO credits instalments in the assessment. Do not enter them as withholding or as a separate tax return claim. Reconcile notices, variations and the account. Show a separate instalments line, including confirmed nil, in the working papers. Keep outstanding debts and payments separate.
+- Trace trust entitlement at 30 June even if unpaid. Check the distribution statement and IT5 investment losses. Map B1, U2 and H1 as issuer details. Avoid counting a distribution twice. Reconcile capital-account AMIT basis changes and check event E10 if a reduction exceeds the remaining cost base.
+- For myTax check the CGT schedule even without a disposal. Total current-year gains or total losses over $10,000, including relevant distributed gains, code W or a qualifying earn-out amendment can trigger it. Paper Q18 H, A and V cover total gains, net gain and losses carried forward respectively. For Q20 P check aggregate direct and indirect offshore interests of A$50,000 or more at any time. Record valuation and FX evidence.
+- For deferred ESS distinguish rights and shares. Establish forfeiture risk, genuine restrictions, exercise and any earlier taxing point. Cessation alone no longer triggers a new point from 1 July 2022. Test disposal within 30 days of a provisional taxing point, including across 30 June. Check revised employer reporting, year and CGT consequences before recognising another gain. Refer legacy, start-up and cross-border cases.
+- For holiday homes review use, purpose, peak periods, availability and apportionment under TR 2026/1 and PCG 2026/2. PCG 2026/3 paragraphs 11–13 describe limited compliance treatment of section 26-50 for relevant expenses incurred before 1 July 2026. Test entitlement independently. The approach grants no deduction for private costs. Check TR 2026/1 Appendix 2 exceptions for avoidance, fraud, evasion or inappropriate advantage.
 
 ## Calculation Gates
 
@@ -81,7 +86,7 @@ Division 293 is the common one. Where Division 293 income plus low-tax (concessi
 - Use the contribution figures from the fund or the ATO account rather than inferring them from reportable employer super on an income statement, which is a different measure.
 - Treat the threshold as an alert, not a conclusion. Division 293 income has its own definition, and the tax applies to the lesser of the low-tax contributions and the excess over the threshold.
 
-Excess concessional and non-concessional contribution determinations, and any study or training loan account adjustment, behave the same way: separate assessment, separate correspondence, and out of scope for the income-tax reconciliation.
+Reconcile any excess contributions determination against the latest assessment. Excess concessional contributions can increase assessable income and trigger an offset. Associated earnings on released excess non-concessional contributions can affect the return too. Check amended assessments and avoid duplicate entries. Loan-account adjustments remain separate from compulsory repayments.
 
 ## Final Review
 

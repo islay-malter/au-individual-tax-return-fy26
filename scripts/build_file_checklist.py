@@ -12,6 +12,8 @@ from typing import Any
 
 SUPPORTED_TAX_YEAR = "2025-26"
 MAX_NEXT_QUESTIONS = 8
+# Additive v1 fields. Older profiles omit them, which means unanswered.
+OPTIONAL_FIELDS = {"household.has_other_health_policy", "super_and_loans.has_fhss_release"}
 
 
 class ProfileError(ValueError):
@@ -118,7 +120,7 @@ def validate_profile(profile: dict[str, Any]) -> None:
 def validate_shape(profile: dict[str, Any], template: dict[str, Any], path: str = "") -> None:
     actual = set(profile)
     expected = set(template)
-    missing = sorted(expected - actual)
+    missing = sorted(k for k in expected - actual if f"{path}.{k}" not in OPTIONAL_FIELDS)
     extra = sorted(actual - expected)
     label = path or "profile"
     if missing:
@@ -127,7 +129,7 @@ def validate_shape(profile: dict[str, Any], template: dict[str, Any], path: str 
         raise ProfileError(f"{label} has unsupported field(s): {', '.join(extra)}")
     for key, example in template.items():
         child_path = f"{path}.{key}" if path else key
-        value = profile[key]
+        value = profile.get(key)
         if isinstance(example, dict):
             if not isinstance(value, dict):
                 raise ProfileError(f"{child_path} must be an object")
@@ -227,7 +229,9 @@ def build(profile: dict[str, Any]) -> str:
     spouse = flag(profile, "household.had_spouse")
     if spouse is True:
         add(required, "Spouse income-test details", "Medicare, private health, offsets, and other income tests.")
-        if flag(profile, "household.spouse_income_details_available") is False:
+        if flag(profile, "household.spouse_income_details_available") is None:
+            material_questions.append("Are spouse income-test amounts and relevant dates available?")
+        elif flag(profile, "household.spouse_income_details_available") is False:
             review_gates.append("Spouse income-test details are missing; Medicare/private-health and some offset results may be unreliable.")
     elif spouse is None:
         priority_questions.append("Did the taxpayer have a spouse or de facto partner at any time during 2025-26?")
@@ -238,13 +242,24 @@ def build(profile: dict[str, Any]) -> str:
     elif dependants is None:
         priority_questions.append("How many dependant children were relevant during 2025-26?")
 
-    private_health = flag(profile, "household.private_hospital_cover")
-    if private_health is True:
-        add(required, "Private health insurance statement or FY26 pre-fill details", "Covered periods, benefit codes, premiums, and rebate reconciliation.")
-        if flag(profile, "household.private_health_changed_during_year") is True:
-            add(required, "Private hospital-cover start/end and policy-change records", "MLS and rebate may require day or period apportionment.")
-    elif private_health is None:
-        material_questions.append("Did the taxpayer hold appropriate private hospital cover during 2025-26, and did it change?")
+    hospital = flag(profile, "household.private_hospital_cover")
+    other_policy = flag(profile, "household.has_other_health_policy")
+    changed = flag(profile, "household.private_health_changed_during_year")
+    if hospital is None:
+        material_questions.append("Who had appropriate private hospital cover and for which days?")
+    if other_policy is None:
+        material_questions.append("Was there a separate extras or ambulance policy, including any extras-only cover?")
+    if hospital or other_policy or changed:
+        add(required, "Private health insurance statement or FY26 pre-fill details for each policy",
+            "Reconcile benefit codes, eligible premiums and rebate separately from hospital cover.")
+        if hospital:
+            add(required, "Hospital cover dates for taxpayer and family", "Check insured people, gaps and excess for surcharge purposes.")
+        if changed:
+            add(required, "Policy and family change records", "Check each period separately.")
+        elif changed is None:
+            material_questions.append("Did the policy, insurer, covered people or family status change during the year?")
+    if changed and hospital is False and other_policy is False:
+        review_gates.append("Policy change reported without a policy. Confirm coverage for the entire year.")
 
     medicare_gap = flag(profile, "household.medicare_exemption_or_entitlement_gap")
     if medicare_gap is True:
@@ -317,14 +332,19 @@ def build(profile: dict[str, Any]) -> str:
         add(conditional, "ETF, managed-fund, AMIT, and trust annual tax statements", "Trust labels, credits, capital gains, foreign income, and cost-base adjustments.")
     if flag(profile, f"{investment}.disposed_of_cgt_assets") is True:
         add(conditional, "CGT transaction records and auditable calculation", "Dates, cost base, proceeds, adjustments, losses, and discount eligibility.")
-        add(conditional, "CGT schedule working papers, if current-year capital gains exceed $10,000", "FY26 schedule trigger and return reconciliation.", "If threshold met")
+    if any(flag(profile, f"{investment}.{k}") for k in (
+        "disposed_of_cgt_assets", "has_managed_funds_etfs_or_trusts", "has_partnership_or_trust_income",
+        "has_crypto", "has_rental_property",
+    )) or flag(profile, "employee_share_plans.had_vest_exercise_or_sale"):
+        add(conditional, "Check myTax CGT schedule, including distributed capital gains",
+            "Total current-year gains or losses over $10,000, affordable housing code W, or an earn-out requiring a prior assessment amendment.", "Check")
     if flag(profile, f"{investment}.has_drp") is True:
         add(conditional, "DRP statements or registry transaction history", "Acquisition dates and cost bases for reinvested dividends.")
     if flag(profile, f"{investment}.has_foreign_income") is True:
         add(conditional, "Foreign income, foreign tax/FITO, country, allocation, and FX records by income type", "Employment, pension, rental, investment, and entity income require source-specific reconciliation.")
         review_gates.append("Foreign income/tax is present; confirm source, residency, treaty, attribution, and FITO treatment with a registered tax agent where material.")
     if flag(profile, f"{investment}.foreign_assets_over_aud_50000") is True:
-        add(conditional, "Foreign-asset ownership/value details", "Supports the FY26 foreign-assets disclosure question.")
+        add(conditional, "Foreign-asset ownership/value details", "Check direct and indirect interests totalling A$50,000 or more at any time, with valuation and exchange-rate records.")
     if flag(profile, f"{investment}.has_crypto") is True:
         add(conditional, "Complete crypto exchange, wallet, AUD-valuation, fee, DeFi/NFT, and same-owner transfer records", "Distinguishes transfers from CGT and income events across swaps, gifts, rewards, wrapping, bridges, and liquidity pools.")
         review_gates.append("Crypto activity is present; use a reconstructable transaction history and escalate unresolved classification or cost-base issues.")
@@ -347,6 +367,7 @@ def build(profile: dict[str, Any]) -> str:
             ("disposed_of_cgt_assets", "CGT disposals"),
             ("has_drp", "dividend reinvestment"),
             ("has_foreign_income", "foreign income"),
+            ("foreign_assets_over_aud_50000", "overseas assets totalling A$50,000 or more at any time"),
             ("has_crypto", "crypto activity"),
         )
         if nested(profile, f"{investment}.{key}") is None
@@ -396,22 +417,29 @@ def build(profile: dict[str, Any]) -> str:
     elif ess is None:
         material_questions.append("Did the taxpayer have ESS, RSUs, options, ESPP, or other employee-equity activity?")
 
+    # Keep late, record-only prompts behind questions that affect the result.
+    if flag(profile, "super_and_loans.super_statement_available") is None:
+        questions.append("Is the super statement or contribution history available?")
     if flag(profile, "super_and_loans.super_statement_available") is True:
         add(conditional, "Super annual statement/contribution history", "Contribution caps and Division 293 context where relevant.", "Confirm/reconcile")
     if flag(profile, "super_and_loans.made_personal_super_contributions") is True:
-        add(conditional, "Personal-super contribution receipt and acknowledged notice of intent", "Required before claiming a personal-super deduction.")
+        add(conditional, "Personal-super contribution receipt and notice of intent if claiming a deduction",
+            "Confirm eligibility, timing and fund acknowledgement before a deduction.")
         if flag(profile, "super_and_loans.notice_of_intent_acknowledged") is not True:
-            review_gates.append("A personal-super deduction is contemplated but an acknowledged notice of intent is not confirmed.")
+            review_gates.append("Check whether a deduction is intended. Keep it unresolved until a valid notice and fund acknowledgement are confirmed.")
     if flag(profile, "super_and_loans.has_division_293_or_excess_contributions") is True:
         add(conditional, "Division 293 or excess-contribution determination", "Separate assessment and contribution-cap review.")
+    if flag(profile, "super_and_loans.has_fhss_release") is True:
+        add(required, "First Home Super Saver release statement",
+            "Reconcile taxable and withheld amounts. Check the assessable release exclusion once per HELP and MLS income test.")
     if flag(profile, "super_and_loans.has_study_or_training_loan") is True:
         add(conditional, "ATO study/training-loan account and FY26 withholding details", "Apply the FY26 marginal repayment system and reconcile any 20% account reduction.")
 
     deduction_rows = (
-        ("deductions_and_offsets.has_tax_agent_fees", "Tax-agent fee invoices paid in 2025-26", "Potential tax-affairs deduction."),
+        ("deductions_and_offsets.has_tax_agent_fees", "Tax-agent invoices and dates incurred in 2025-26", "Potential tax-affairs deduction."),
         ("deductions_and_offsets.has_donations", "Gift/contribution receipts and classification evidence", "Apply ordinary DGR or the relevant political, property-gift, or material-benefit contribution rules."),
         ("deductions_and_offsets.has_income_protection", "Income-protection premium statement", "Eligibility and private/capital exclusions."),
-        ("deductions_and_offsets.has_ato_interest_charges", "ATO GIC/SIC transaction details split by incurred date", "Charges incurred on or after 1 July 2025 are not deductible."),
+        ("deductions_and_offsets.has_ato_interest_charges", "ATO GIC/SIC dates, prior claims and remissions", "Charges incurred on or after 1 July 2025 are not deductible."),
         ("deductions_and_offsets.has_other_deductions_or_offsets", "Source records for other deductions or offsets", "Eligibility, amount, and income-test treatment."),
         ("deductions_and_offsets.has_carried_forward_capital_losses", "Prior-year carried-forward capital-loss record", "Net capital gain/loss calculation."),
         ("deductions_and_offsets.has_carried_forward_tax_losses", "Prior-year carried-forward tax-loss record", "Tax-loss availability and utilisation."),
@@ -423,7 +451,40 @@ def build(profile: dict[str, Any]) -> str:
     if flag(profile, "payg.payg_instalments_issued") is True:
         add(required, "PAYG instalment notices and account/payment evidence", "Keep instalment credits separate from PAYG withholding.")
     elif flag(profile, "payg.payg_instalments_issued") is None:
-        questions.append("Were PAYG instalments issued or paid for 2025-26?")
+        material_questions.append("Were PAYG instalments issued or paid for 2025-26?")
+
+    for group, labels in (
+        ("super_and_loans", {
+            "has_study_or_training_loan": "study or training loan",
+            "has_fhss_release": "First Home Super Saver release",
+            "made_personal_super_contributions": "personal super contributions",
+            "has_division_293_or_excess_contributions": "Division 293 or excess contributions",
+        }),
+        ("employment", {
+            "has_allowances_or_lump_sums": "allowances or lump sums",
+            "has_government_payments": "government payments",
+            "has_salary_packaging_or_novated_lease": "salary packaging or lease",
+            "has_reportable_fringe_benefits": "reportable fringe benefits",
+            "has_reportable_employer_super": "reportable employer super",
+        }),
+        ("employment", {
+            "works_from_home": "working from home",
+            "has_car_or_travel_claim": "car or travel claims",
+            "has_other_work_related_deductions": "other work costs",
+        }),
+        ("deductions_and_offsets", {
+            "has_tax_agent_fees": "tax agent fees",
+            "has_donations": "donations",
+            "has_income_protection": "income protection",
+            "has_ato_interest_charges": "ATO interest or remissions",
+            "has_other_deductions_or_offsets": "other deductions or offsets",
+            "has_carried_forward_capital_losses": "prior capital losses",
+            "has_carried_forward_tax_losses": "prior tax losses",
+        }),
+    ):
+        unknown = [label for key, label in labels.items() if flag(profile, f"{group}.{key}") is None]
+        if unknown:
+            material_questions.append("Which of these applied during FY26, if any? " + ", ".join(unknown) + ".")
 
     lines = [
         "# FY26 ITR File Checklist",
@@ -500,6 +561,12 @@ def main(argv: list[str] | None = None) -> int:
         profile = load_json(args.profile)
         markdown = build(profile)
         if args.out:
+            if Path(__file__).resolve().parents[1] in args.out.resolve().parents:
+                raise ProfileError("choose an output location outside the skill folder")
+            if args.out.resolve() == args.profile.resolve() or (
+                args.out.exists() and args.out.samefile(args.profile)
+            ):
+                raise ProfileError("the output cannot replace the input profile")
             if args.out.exists() and not args.force:
                 raise ProfileError(f"refusing to overwrite existing output: {args.out}; use --force to replace it")
             args.out.parent.mkdir(parents=True, exist_ok=True)

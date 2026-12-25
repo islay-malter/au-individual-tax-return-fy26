@@ -873,7 +873,7 @@ class ReportContent(unittest.TestCase):
 
     def test_markdown_flags_the_injected_date_weakness(self):
         markdown = report._markdown(self.payload([self.result("a", "pass", [])]))
-        self.assertIn("2026-11-30", markdown)
+        self.assertIn("2027-03-25", markdown)
         self.assertIn("injected", markdown)
 
     def test_three_repeat_report_has_per_case_denominators_without_one_repeat_warning(self):

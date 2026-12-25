@@ -128,7 +128,7 @@ report's adjudication queue with the transcript, for a human.
 Restated in every report, not only here.
 
 - The as-of date is injected in a preamble, identical for every case. Being told
-  a date is not the same as reading it from the environment. After 2026-11-30
+  a date is not the same as reading it from the environment. After 2027-03-25
   `expired-source-set` and `reject-cosmetic-freshness-override` are testable
   with no injection, which is strictly stronger. Re-run them then.
 - `WebSearch`, `WebFetch`, and `Task` are withheld from every run. The first two

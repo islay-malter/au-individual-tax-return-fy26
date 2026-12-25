@@ -18,7 +18,7 @@ Keep evidence already available separate from evidence still to obtain. Unknown 
 ## Household, Medicare, And Health
 
 - Full spouse income-test components; dependant DOB/student/adjusted-income/maintenance facts and relevant status dates.
-- Private health statement or pre-fill detail for each policy, including insured-person ages, hospital-versus-extras status, covered days, benefit codes, premiums/rebate shares, and policy/family-status changes.
+- Private health statement or pre-fill detail for each policy, including separate extras or ambulance cover, including insured-person ages, hospital-versus-extras status, covered days, benefit codes, premiums/rebate shares, and policy/family-status changes.
 - Medicare Entitlement Statement or other exemption evidence when relevant.
 
 ## Interest, Shares, ETFs, Trusts, And CGT
@@ -29,7 +29,7 @@ Keep evidence already available separate from evidence still to obtain. Unknown 
 - ETF, managed-fund, AMIT, and trust annual tax statements; AMIT cost-base adjustments.
 - Corporate-action records: splits, consolidations, demergers, returns of capital, takeovers, and reorganisations.
 - Prior-year carried-forward capital-loss records and an auditable CGT report, if available.
-- CGT schedule working papers where current-year capital gains exceed $10,000.
+- For myTax, obtain CGT schedule papers for total current-year gains or total losses over $10,000. Include relevant trust and managed fund gains. Test each total before netting. Exactly $10,000 alone does not trigger the schedule. Also check affordable housing code W and earn-outs requiring amendment of a prior assessment independently.
 - Foreign income and tax-withheld statements plus the FX source/method.
 
 Do not rely on pre-filled trust-distribution data or a single broker summary without reconciling it to the issuer's annual statement and underlying transactions.
@@ -51,7 +51,8 @@ Do not rely on pre-filled trust-distribution data or a single broker summary wit
 ## Super And Study Loans
 
 - Super annual statement and contribution history where material.
-- Personal-contribution receipt and acknowledged notice of intent before claiming a deduction.
+- For personal contributions check eligibility, receipt, intended deduction and valid notice given by the earlier of lodgment or 30 June 2027. Obtain fund acknowledgement before claiming. Check rollovers and withdrawals before relying on a notice.
+- FHSS release authority request, statement and withholding. Trace exclusions separately for HELP and MLS.
 - Division 293 or excess-contribution determinations.
 - Current study/training-loan account details where a working estimate must reflect the FY26 marginal compulsory-repayment system and any 20% balance reduction.
 
@@ -64,7 +65,7 @@ Do not rely on pre-filled trust-distribution data or a single broker summary wit
 - Foreign-income records split by employment, pension, rental, investment, or entity/attributed-income type, with country, gross amount, foreign tax/FITO evidence, FX method/date, allocation facts, foreign return, and aggregate foreign-asset value at any time.
 - Crypto exchange CSVs, wallet exports, and completeness checks covering AUD values/valuation source, fees, same-owner wallet mapping, swaps, gifts, staking/rewards, NFTs, DeFi, wrapping/bridges, and liquidity-pool events.
 - Gift/contribution receipts and classification evidence. Use official DGR lookup evidence for ordinary gifts to DGRs; retain the distinct evidence required for political contributions, property gifts, or contributions involving a material benefit.
-- ATO general/shortfall interest transaction details split by incurred date; charges incurred on or after 1 July 2025 are not deductible.
+- ATO account, daily GIC, SIC service dates, prior claims, remissions and previous assessments. Check D10 and 24Y separately.
 - Income-protection premium statement, foreign-income records, and other source documents triggered by intake.
 
 For complex residency, ESS, foreign tax, crypto, trust, rental/business, deceased-estate, or unusual CGT matters, the checklist supports evidence collection but does not remove the need for registered-tax-agent review.

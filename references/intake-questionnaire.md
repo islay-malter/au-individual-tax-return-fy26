@@ -22,6 +22,7 @@ Do not request a TFN, myGov credentials, MFA codes, passwords, or full bank iden
 - Whether the spouse income-test details are available: taxable income, reportable fringe benefits, reportable super, net investment losses, tax-free government pensions, relevant foreign income, and relevant super lump sums.
 - Each dependant's date of birth, student status, adjusted taxable income, maintenance facts, and coverage period.
 - Private hospital cover for taxpayer, spouse, and dependants: insured-person age bands, hospital versus extras cover, insurers, covered days/periods, policy and family-status changes, benefit codes, premiums, and rebate information.
+- Ask about separate extras or ambulance policies even without hospital cover. Record these in `household.has_other_health_policy`. Check changes across all policies and family members.
 - Any Medicare entitlement gaps, exemption certificates, or low-income/family reduction circumstances.
 
 ## Employment And Other Payments
@@ -38,9 +39,11 @@ Do not request a TFN, myGov credentials, MFA codes, passwords, or full bank iden
 
 - Interest-bearing and joint accounts, including ownership proportions.
 - Australian dividends, franking credits, DRP participation, ETFs, managed funds, trusts, and annual tax statements.
+- Check gains and losses, managed fund distributions, affordable housing discount code W and earn-outs requiring earlier amendments even without a sale.
 - Disposals of shares, units, property, crypto, collectables, personal-use assets, or other CGT assets.
 - Broker/platform exports, contract notes, registry history, corporate actions, and carried-forward capital losses.
 - Foreign employment, pensions, rent, investments, entities/attributed income, country, gross amount, foreign tax paid, FX method/date, workday or residency allocation, foreign return, and whether foreign assets totalled at least AUD 50,000 at any time.
+- The existing `foreign_assets_over_aud_50000` field includes exactly A$50,000. Aggregate direct and indirect interests at any time. Reconfirm older answers where the boundary is uncertain.
 - Rental ownership and acquisition/disposal facts, leases and availability listings, private/holiday-use calendar, floor-area basis, loan/refinance tracing, repairs versus improvements, capital works/depreciation, platform income, bonds, and insurance.
 - Partnership/trust distributions, sole-trader/business/PSI activity, or sharing-economy/side-hustle income. For business, capture ABN/status, cash/accrual basis, TPAR, grants, opening/closing stock, BAS/GST, asset register, and non-commercial losses.
 - Crypto disposals, swaps, gifts, staking, airdrops, mining/rewards, NFTs, DeFi, wrapped assets, bridges, liquidity pools, fees, AUD value/valuation source, wallet addresses, same-owner wallet transfers, and exchange/wallet/tax-software completeness.
@@ -54,7 +57,8 @@ Do not request a TFN, myGov credentials, MFA codes, passwords, or full bank iden
 
 ## Super, Loans, Deductions, And Offsets
 
-- Super statements, personal contributions, and notice-of-intent acknowledgement.
+- Super statements, personal contributions, intention to claim and notice-of-intent acknowledgement.
+- Any First Home Super Saver release request? Record `super_and_loans.has_fhss_release`, request year and whether income-test subtotals already exclude the assessable amount.
 - Division 293 or excess-contribution determinations.
 - HELP, VSL, SFSS, SSL, ABSTUDY SSL, or AASL account/repayment information needed for an estimate.
 - Tax-agent fees, income-protection premiums, professional fees/training, and other proposed deductions.

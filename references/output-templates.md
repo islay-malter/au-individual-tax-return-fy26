@@ -43,8 +43,8 @@ This checklist supports preparation and registered-tax-agent review. It is not t
 ```markdown
 # FY26 ITR Source Register
 
-| Area / label | Source | Page / row | Amount / detail | Evidence class | Reconciliation | Confidence / notes |
-|---|---|---|---:|---|---|---|
+| Area / label | Source | Page / row | Amount / detail | Evidence class | Reconciliation | Retention reason / review date | Confidence / notes |
+|---|---|---|---:|---|---|---|---|
 ```
 
 ## Pre-Fill Reconciliation
@@ -98,6 +98,8 @@ Include a return-label mapping and identify every income statement that is not m
 ## FY26 Tax Calculation And Scenarios
 
 Unless a separate deterministic tool is explicitly used and named, include the exact calculation-method and independent-verification statements above. Show inputs, formulas, intermediate components, and the final reconciliation. Keep income tax, Medicare levy/reduction, MLS, private-health rebate adjustment, study/training-loan repayment, offsets/credits, PAYG withholding, and PAYG instalments separate.
+
+Show a distinct PAYG instalments line even if confirmed zero. Use “unresolved” if unknown. Keep withholding and account balances separate. List separate HELP and MLS income calculations and the FHSS adjustment made in each, if relevant.
 
 ## Independent Arithmetic Check
 

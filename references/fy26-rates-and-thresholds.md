@@ -1,6 +1,6 @@
 # FY26 Rates And Thresholds
 
-Applies only to the Australian `2025-26` income year, 1 July 2025 to 30 June 2026. The initial source set was verified on `2026-08-30`; study-loan, GDP-adjustment, Lump Sum E, and instant-asset-write-off settings were independently reverified on `2026-08-31`.
+Applies only to the Australian `2025-26` income year, 1 July 2025 to 30 June 2026. Rechecked on `2026-12-25`. The [source register](fy26-ato-sources.md) links the FY26 instructions and primary authorities for these settings.
 
 Re-open the linked official source before a material calculation. If an official page conflicts with this snapshot, record the discrepancy and use the enacted substantive rule that applies to FY26. Exclude substantive rules that first apply to a later income year, but retain post-year-end lodgment or reporting changes that operate for the FY26 return.
 
@@ -53,7 +53,7 @@ The low and middle income tax offset ended after 2021-22; do not include it.
 | Each member of a couple | $1,602 | $30,994 | $43,810 |
 | Each member of an illness-separated couple | $2,040 | $33,732 | $50,052 |
 
-The offset reduces by 12.5c per $1 above the shade-out threshold. Eligibility and couple-combined rules must be checked before use.
+Use rebate income and check eligibility and status changes. The reduction is 12.5c per $1 over the shade-out threshold. Round the remaining offset up to a whole dollar in accordance with the ATO table. For couples check combined rebate income below $87,620, or below $100,104 for qualifying illness separation, and possible transfer of unused offset before applying individual limits. For an ordinary July 2025 start, section 23(2) of the [2025 Regulations](https://www.legislation.gov.au/F2025L01060/asmade/2025-09-09/text/original/pdf#page=28) preserves [2015 Part 5](https://www.legislation.gov.au/F2015L01415/2022-12-09/2022-12-09/text/original/pdf#page=12). For a different start date check commencement on 1 October 2025. The LITO amount above is in ITAA 1997 s 61-115 and eligibility in s 61-110.
 
 Other offsets, including FITO, spouse-super, small-business-income, invalid/carer, beneficiary, and lump-sum-in-arrears offsets, are intake-triggered. Do not manufacture a general offsets total.
 
@@ -70,7 +70,7 @@ FY26 low-income settings enacted for assessments for 2025-26 include:
 | Family | $47,238 | Add $4,338 for each dependent child/student |
 | SAPTO-eligible family | $61,623 | Add $4,338 for each dependent child/student |
 
-Family reduction, exemption days, entitlement gaps, spouse status, and part-year residency require fact-specific calculations. Source: [Medicare Levy Act 1986, compilation effective 1 July 2026](https://www.legislation.gov.au/C2004A03351/2026-07-01/text).
+Family reduction, exemption days, entitlement gaps, spouse status, and part-year residency require fact-specific calculations. Source: [Medicare Levy Act 1986, compilation effective 1 July 2026](https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/pdf#page=5). [Schedule 5 item 14](https://www.legislation.gov.au/C2026A00058/asmade/2026-06-30/text/original/pdf#page=23) applies the change to 2025-26 assessments.
 
 ## Medicare Levy Surcharge
 
@@ -85,7 +85,9 @@ Increase the family threshold by $1,500 for each dependent child after the first
 
 ## Private Health Insurance Rebate
 
-Use the same FY26 income tiers as MLS. Rebate percentages changed inside the income year.
+Use the same FY26 income tiers as MLS. Treat the rebate and surcharge as separate questions. General treatment (extras) and ambulance policies from registered Australian insurers can qualify for a rebate. Check the statement even without hospital cover. For MLS, verify Australian hospital treatment cover with a registered insurer for the taxpayer and relevant dependants, dates and excess (at most $750 single or $1,500 couple/family). Check policy and family changes day by day.
+
+For the MLS threshold start with taxable income excluding the assessable First Home Super Saver (FHSS) release, then account for family trust distribution tax amounts, reportable fringe benefits, reportable super contributions and total net investment losses. Check spouse components separately, including applicable trust income. Include the spouse’s relevant s 98 trust share omitted from their taxable income. If taxable income is at least $1, add exempt foreign employment income as directed for MLS. Record the threshold test, individual low-income exception, amount subject to surcharge and uncovered days separately. Never multiply the combined family income by a tier rate. Use the actual premium payment periods and benefit codes for the rebate.
 
 ### 1 July 2025 to 31 March 2026
 
@@ -116,11 +118,11 @@ FY26 uses a new marginal compulsory-repayment system:
 | $125,001-$179,285 | $8,700 plus 17% of repayment income above $125,000 |
 | $179,286 and over | 10% of total repayment income |
 
-The statutory result is the least of the marginal amount, 10% of total repayment income, and the person's repayable debt. The published bands reflect where the marginal amount or 10% cap controls; never calculate more than the remaining debt. A separate Medicare-levy exception in the governing provisions can make the liability nil in some low-income cases.
+For HELP, check accumulated debt on 1 June immediately before assessment. The least of the marginal result, 10% of repayment income and statutory repayable debt controls. Reconcile payments and account adjustments first. Under s 154-1(2), check specifically whether section 8 of the Medicare Levy Act reduces or eliminates the levy. A different exemption alone cannot establish this exception.
 
-Repayment income includes taxable income plus total net investment loss, reportable fringe benefits, reportable super contributions, and exempt foreign employment income. One hierarchy covers HELP, VSL, SFSS, SSL, ABSTUDY SSL, and AASL.
+For HELP start with taxable income excluding the assessable FHSS released amount. Keep that amount in taxable income in the release request year. If starting from an already adjusted repayment subtotal, do not subtract it again. Add total net investment loss, reportable fringe benefits, reportable super contributions and the net exempt foreign income defined by s 154-5(4) and (5) (ss 23AF/23AG less applicable non-capital losses and outgoings). Keep MLS separate. Check allocation across HELP, VSL, SFSS, SSL, ABSTUDY SSL and AASL using ATO account records. Refer multiple debts and overseas obligations for individual confirmation.
 
-The legislated 20% qualifying-debt reduction is an ATO loan-account adjustment, not an income-tax deduction or offset. Use the actual ATO loan account balance. PAYG study-loan withholding changed from 24 September 2025, so withholding earlier in FY26 may legitimately follow the old settings. Sources: [ATO - Study and training loan rates and repayment thresholds](https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds), [Higher Education Support Act 2003, sections 154-1 to 154-20](https://www.legislation.gov.au/C2004A01234/latest/text), and [ATO - Study and training loans: What's new](https://www.ato.gov.au/individuals-and-families/study-and-training-support-loans/study-and-training-loans-what-s-new).
+The legislated 20% qualifying-debt reduction is an ATO loan-account adjustment, not an income-tax deduction or offset. Use the actual ATO loan account balance. PAYG study-loan withholding changed from 24 September 2025, so withholding earlier in FY26 may legitimately follow the old settings. Sources: [ATO - Study and training loan rates and repayment thresholds](https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds), [Higher Education Support Act 2003, sections 154-1 to 154-20](https://www.legislation.gov.au/C2004A01234/2026-04-29/2026-04-29/text/original/epub/OEBPS/document_1/document_1.html), and [ATO - Study and training loans: What's new](https://www.ato.gov.au/individuals-and-families/study-and-training-support-loans/study-and-training-loans-what-s-new).
 
 ## Super And Division 293
 
@@ -129,7 +131,7 @@ The legislated 20% qualifying-debt reduction is an ATO loan-account adjustment, 
 - Concessional contributions cap: $30,000.
 - Non-concessional contributions cap: $120,000.
 - FY26 bring-forward availability, subject to age and prior bring-forward status: total super balance below $1.76 million may allow up to $360,000 over three years; $1.76 million to below $1.88 million may allow $240,000 over two years; $1.88 million to below $2 million permits only the annual $120,000 cap; $2 million or more gives a nil non-concessional cap.
-- General transfer balance cap from 1 July 2025: $2 million.
+- The general transfer balance cap from 1 July 2025 is $2 million. Confirm the individual’s personal cap separately.
 - Carry-forward concessional amounts may be available from the prior five years if the previous 30 June total super balance was below $500,000.
 - Division 293 threshold: $250,000; additional tax is 15% of the lesser of Division 293 contributions and the excess over the threshold.
 
@@ -144,13 +146,13 @@ Sources: [ATO - Fixed rate method](https://www.ato.gov.au/individuals-and-famili
 
 ## Other Confirmed FY26 Changes
 
-- General interest charge and shortfall interest charge incurred on or after 1 July 2025 are not deductible. Separate charges by incurred date.
+- For ordinary FY26, GIC and SIC incurred from 1 July 2025 are non-deductible even on older debts. Split daily GIC and check service of the amended assessment for SIC. D10 N has been removed. Other eligible tax management costs follow their year incurred. Review a remission of a previously deducted charge at 24Y. Exclude remissions of non-deductible charges from that recovery. Check substituted periods separately.
 - Eligible DGR gifts made from 1 July 2024 no longer have a $2 minimum, but DGR, receipt, benefit, property, and political-gift rules still apply.
 - Trust distributions may be pre-filled from lodged trust returns. Reconcile to trustee statements; `B1`, `U2`, and `H1` are trust statement-of-distribution labels, not new individual paper-return questions.
 - From 1 July 2025, Schedule 5 removed the former $1,200 Lump Sum E reporting threshold. Any qualifying back payment of remuneration accrued or payable more than 12 months before payment must be reported as Lump Sum E regardless of amount. This does not remove the separate eligibility tests for the lump-sum-in-arrears tax offset or Medicare levy adjustment. Sources: [Taxation Administration (Withholding Schedules) Instrument 2025, Schedule 5](https://www.legislation.gov.au/F2025L00647/asmade) and [ATO - 2025 PAYG withholding tax tables](https://softwaredevelopers.ato.gov.au/2025-pay-you-go-payg-withholding-tax-tables).
 - For the 2025-26 income year, the GDP adjustment factor is 4% for Commissioner-calculated quarterly GST and PAYG instalment amounts. For PAYG, this is the instalment amount method, not the rate method or PAYG withholding; for GST, it is the GST instalments method, not ordinary quarterly actual-GST reporting. Check substituted accounting periods: income years beginning on 1 January, 1 February, or 1 March 2025 retain the 2024-25 factor of 6%, while income years beginning from 1 April 2025 use 4%. Source: [ATO - GDP adjustment for 2025-26 GST and PAYG instalments](https://softwaredevelopers.ato.gov.au/gdp-adjustment-2025-26-gst-and-payg-instalments).
-- Small businesses with aggregated turnover under $10 million may use a $20,000 instant asset write-off per asset first used or installed ready for use by 30 June 2026, subject to the simplified-depreciation conditions. Source: [Treasury Laws Amendment (Strengthening Financial Systems and Other Measures) Act 2025, Schedule 7](https://www.legislation.gov.au/C2025A00072/latest).
-- Plug-in hybrid EVs generally ceased qualifying for the electric-car FBT exemption from 1 April 2025 unless protected by the specific transitional conditions; this may affect RFBA and downstream income tests. Source: [ATO - Electric cars exemption](https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption).
+- For eligible small businesses using simplified depreciation with aggregated turnover under $10 million, each eligible asset must cost strictly less than $20,000 before business-use apportionment. Check GST credit entitlement, trade-ins and exclusions. Confirm first taxable use or installation ready for taxable use from 1 July 2025 to 30 June 2026. Deduct only the business share. At $20,000 or more consider pooling or ordinary depreciation. Check later additions and low pool balances separately. Source: [Treasury Laws Amendment (Strengthening Financial Systems and Other Measures) Act 2025, Schedule 7](https://www.legislation.gov.au/C2025A00072/asmade/2024-07-01/text/original/pdf#page=138).
+- Plug-in hybrid EVs generally ceased qualifying for the electric-car FBT exemption from 1 April 2025 unless private use or availability was already exempt and a financially binding commitment covered continued use from that date. Check any extensions and modifications. Even exempt vehicles can have a reportable value for income tests. Source: [ATO - Electric cars exemption](https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption).
 
 ## Do Not Apply To FY26
 
@@ -159,4 +161,4 @@ Sources: [ATO - Fixed rate method](https://www.ato.gov.au/individuals-and-famili
 - The car rate becomes 91c only from 1 July 2026.
 - Other announced or proposed private-health and later-year measures do not apply unless enacted with explicit FY26 effect.
 
-Source for the enacted future measures: [Treasury Laws Amendment (Tax Reform No. 1) Act 2026](https://www.legislation.gov.au/C2026A00049/latest).
+Source for the enacted future measures: [Treasury Laws Amendment (Tax Reform No. 1) Act 2026](https://www.legislation.gov.au/C2026A00049/asmade/2026-06-26/text/original/pdf).

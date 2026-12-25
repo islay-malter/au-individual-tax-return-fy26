@@ -58,6 +58,7 @@
         "had_spouse": {"type": ["boolean", "null"]},
         "spouse_income_details_available": {"type": ["boolean", "null"]},
         "dependent_children_count": {"type": ["integer", "null"], "minimum": 0},
+        "has_other_health_policy": {"type": ["boolean", "null"]},
         "private_hospital_cover": {"type": ["boolean", "null"]},
         "private_health_changed_during_year": {"type": ["boolean", "null"]},
         "medicare_exemption_or_entitlement_gap": {"type": ["boolean", "null"]}
@@ -95,7 +96,7 @@
     "super_and_loans": {
       "type": "object",
       "required": ["super_statement_available", "made_personal_super_contributions", "notice_of_intent_acknowledged", "has_division_293_or_excess_contributions", "has_study_or_training_loan"],
-      "propertyNames": {"enum": ["super_statement_available", "made_personal_super_contributions", "notice_of_intent_acknowledged", "has_division_293_or_excess_contributions", "has_study_or_training_loan"]},
+      "propertyNames": {"enum": ["has_fhss_release", "super_statement_available", "made_personal_super_contributions", "notice_of_intent_acknowledged", "has_division_293_or_excess_contributions", "has_study_or_training_loan"]},
       "additionalProperties": {"type": ["boolean", "null"]}
     },
     "deductions_and_offsets": {
