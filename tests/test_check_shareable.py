@@ -29,6 +29,7 @@ def populate_package(
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("placeholder\n", encoding="utf-8")
+    (root / MODULE.TEMPLATE).write_bytes((SKILL_DIR / MODULE.TEMPLATE).read_bytes())
     stamp = verified if reference_verified is None else reference_verified
     for relative in MODULE.SOURCE_DATED_REFERENCES:
         (root / relative).write_text(

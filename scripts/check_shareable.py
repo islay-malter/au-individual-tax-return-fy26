@@ -15,6 +15,7 @@ Findings are split by severity:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -23,11 +24,20 @@ from datetime import date
 from pathlib import Path
 
 
+TEMPLATE = "assets/templates/client-profile.example.json"
+# Review the empty template explicitly before updating this fingerprint.
+BLANK_TEMPLATE_SHA256 = "8798c8098897cd619db8610eac99a9dda690025cc432d98b996dd763e728e1b4"
+
 REQUIRED_FILES = {
     "LICENSE",
     "README.md",
     "SKILL.md",
-    "assets/templates/client-profile.example.json",
+    TEMPLATE,
+    "references/assessment-and-reconciliation.md",
+    "references/evidence-checklists.md",
+    "references/intake-questionnaire.md",
+    "references/output-templates.md",
+    "references/privacy-and-configuration.md",
     "references/client-profile.schema.json",
     "references/fy26-ato-sources.md",
     "references/fy26-rates-and-thresholds.md",
@@ -39,6 +49,21 @@ REQUIRED_FILES = {
 # harness that does not read a given interface manifest.
 OPTIONAL_FILES = {
     "agents/openai.yaml",
+}
+
+INSTALL_FILES = REQUIRED_FILES | OPTIONAL_FILES
+
+# These paths are valid only in developer copies. Never put them in the ZIP.
+SOURCE_ONLY = {
+    ".gitignore", "AGENTS.md", "CLAUDE.md", "scripts/build_release.py",
+    "scripts/validate_evals.py", "evals/cases.json", "evals/runner-design.md",
+    "evals/runner/README.md", "evals/tests/__init__.py", "evals/tests/test_runner.py",
+    "evals/tests/test_release.py", "evals/tests/support.py", "tests/test_build_file_checklist.py",
+    "tests/test_check_shareable.py", "tests/test_fy26_release.py",
+    "tests/test_validate_evals.py", "tests/test_release.py",
+} | {
+    f"evals/runner/{name}.py" for name in
+    ("__init__", "checks", "fixtures", "grader", "harness", "merge", "outcomes", "report", "run")
 }
 
 # Reference files whose stated verification date must agree with SKILL.md.
@@ -122,6 +147,7 @@ def _walk(skill_dir: Path) -> tuple[list[Path], list[str], list[str]]:
     def descend(directory: Path) -> None:
         for entry in sorted(directory.iterdir(), key=lambda item: item.name):
             if entry.is_symlink():
+                files.append(entry)
                 continue
             if entry.is_dir():
                 relative = entry.relative_to(skill_dir).as_posix()
@@ -134,7 +160,7 @@ def _walk(skill_dir: Path) -> tuple[list[Path], list[str], list[str]]:
                     transient_dirs.append(relative)
                     continue
                 descend(entry)
-            elif entry.is_file():
+            else:
                 files.append(entry)
 
     descend(skill_dir)
@@ -163,7 +189,7 @@ def _tracked_local_files(skill_dir: Path) -> list[str]:
 
 
 def scan(
-    skill_dir: Path, *, as_of: date | None = None
+    skill_dir: Path, *, as_of: date | None = None, install: bool = False
 ) -> tuple[list[str], list[str], list[str]]:
     """Return (blocking findings, advisories, notes) for a skill folder."""
     blocking: list[str] = []
@@ -182,7 +208,20 @@ def scan(
     for relative in transient_dirs:
         advisory.append(f"build artefacts, safe to delete: {relative}/")
 
-    present = {path.relative_to(skill_dir).as_posix() for path in files}
+    allowed = INSTALL_FILES if install else INSTALL_FILES | SOURCE_ONLY
+    if install:
+        # Unpacked releases must have exactly the public inventory, even if
+        # a directory would normally be skipped in a developer checkout.
+        expected = {str(d) for f in INSTALL_FILES for d in Path(f).parents}
+        for entry in skill_dir.rglob("*"):
+            if not entry.is_symlink() and entry.is_dir():
+                rel = entry.relative_to(skill_dir).as_posix()
+                if rel not in expected:
+                    blocking.append(f"unexpected install directory: {rel}")
+    present = {path.relative_to(skill_dir).as_posix() for path in files
+               if not path.is_symlink() and path.is_file()}
+    if install and "agents/openai.yaml" not in present:
+        blocking.append("missing install file: agents/openai.yaml")
     for required in sorted(REQUIRED_FILES - present):
         blocking.append(f"missing required file: {required}")
 
@@ -192,6 +231,18 @@ def scan(
         directory_parts = set(relative_path.parts[:-1])
         lower_name = path.name.lower()
 
+        if path.is_symlink():
+            if (install or relative != "CLAUDE.md" or str(path.readlink()) != "AGENTS.md"
+                    or "AGENTS.md" not in present):
+                blocking.append(f"unexpected symbolic link: {relative}")
+            continue
+        if not path.is_file():
+            blocking.append(f"unexpected file type: {relative}")
+            continue
+        if relative not in allowed and (install or not (
+            lower_name == ".ds_store" or path.suffix.lower() == ".pyc"
+        )):
+            blocking.append(f"unexpected file: {relative}")
         if "config" in directory_parts:
             blocking.append(f"private config directory must not be distributed: {relative}")
         if path.suffix.lower() in BLOCKED_SUFFIXES:
@@ -213,13 +264,18 @@ def scan(
             except UnicodeDecodeError:
                 blocking.append(f"non-UTF-8 text file: {relative}")
                 continue
+            if relative == TEMPLATE and hashlib.sha256(content.encode()).hexdigest() != BLANK_TEMPLATE_SHA256:
+                blocking.append("profile template differs from the reviewed blank copy")
             for label, pattern in PII_PATTERNS.items():
                 if pattern.search(content):
                     blocking.append(f"possible {label}: {relative}")
 
     skill_file = skill_dir / "SKILL.md"
-    if skill_file.is_file():
-        content = skill_file.read_text(encoding="utf-8")
+    if "SKILL.md" in present:
+        try:
+            content = skill_file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            return blocking, advisory, notes
         if "name: au-individual-tax-return-fy26" not in content:
             blocking.append("SKILL.md name is not au-individual-tax-return-fy26")
         if not re.search(r"(?m)^license:\s*MIT\s*$", content):
@@ -273,7 +329,7 @@ def _source_date_findings(skill_dir: Path, verified: date) -> list[str]:
     stamp = verified.isoformat()
     for relative in SOURCE_DATED_REFERENCES:
         path = skill_dir / relative
-        if not path.is_file():
+        if any((skill_dir / parent).is_symlink() for parent in Path(relative).parents) or path.is_symlink() or not path.is_file():
             continue
         try:
             content = path.read_text(encoding="utf-8")
@@ -288,7 +344,7 @@ def _source_date_findings(skill_dir: Path, verified: date) -> list[str]:
 
 
 def findings(skill_dir: Path, *, as_of: date | None = None) -> list[str]:
-    """Blocking findings only; an empty list means the folder is safe to share."""
+    """Blocking findings only; also inspect the release inventory and contents."""
     return scan(skill_dir, as_of=as_of)[0]
 
 
@@ -301,6 +357,7 @@ def main(argv: list[str] | None = None) -> int:
         default=Path(__file__).resolve().parents[1],
         help="Skill directory; defaults to the parent of this script directory.",
     )
+    parser.add_argument("--install", action="store_true", help="Require the exact release file set.")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON.")
     parser.add_argument(
         "--strict",
@@ -310,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     skill_dir = args.skill_dir.resolve()
-    blocking, advisory, notes = scan(skill_dir)
+    blocking, advisory, notes = scan(skill_dir, install=args.install)
     failed = bool(blocking) or (args.strict and bool(advisory))
 
     if args.json:

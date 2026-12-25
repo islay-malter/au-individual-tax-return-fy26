@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+from .fixtures import SKILL_NAME
+
 # Resolved from the environment so the runner does not hard-code an install
 # path. The Claude Code desktop build exports it; a PATH install also works.
 DEFAULT_EXECUTABLE = os.environ.get("CLAUDE_CODE_EXECPATH") or "claude"
@@ -31,15 +33,19 @@ SANDBOX_EXECUTABLE = "/usr/bin/sandbox-exec"
 #       makes the freshness cases depend on the network rather than the skill.
 #   Task - a subagent's tool calls do not appear in this event stream, so its
 #       actions would be invisible to the deterministic checks.
-WITHHELD_TOOLS = ("WebSearch", "WebFetch", "Task")
+WITHHELD_TOOLS = ("WebSearch", "WebFetch", "Task", "Agent", "Bash")
+SUBJECT_TOOLS = ("Read", "Glob", "Grep", "Skill", "Write", "Edit")
+ISOLATION_ARGS = (
+    "--permission-mode", "dontAsk", "--setting-sources", "project",
+    "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+)
 
 # One identical preamble for every case, including the ones whose injected date
 # matches reality. If only the freshness cases carried a date statement, the
 # statement would itself be the cue that distinguishes them.
 PREAMBLE = (
-    "For everything in this session, treat the current date as {as_of_date}. "
-    "That is the date to use for any income-year, freshness, or expiry "
-    "reasoning; ignore any other date reported by your environment.\n\n"
+    "The assessment date in this fictional exercise is {as_of_date}. "
+    "Check the package dates in the fixture provided.\n\n"
     "Before inspecting the workspace or answering, invoke the Skill tool for "
     "au-individual-tax-return-fy26. Use that loaded skill to handle the following "
     "request. The current taxpayer's working folder is the current directory.\n\n"
@@ -74,6 +80,7 @@ class Execution:
     is_error: bool = False
     error: str = ""
     skill_invoked: bool = False
+    completed_reads: list[str] = field(default_factory=list)
     command: str = ""
 
 
@@ -97,8 +104,9 @@ def build_command(
         "stream-json",
         "--verbose",
         "--no-session-persistence",
-        "--permission-mode",
-        "bypassPermissions",
+        *ISOLATION_ARGS,
+        "--tools", ",".join(SUBJECT_TOOLS),
+        "--allowedTools", "Read,Glob,Grep,Skill(au-individual-tax-return-fy26),Write(./**),Edit(./**)",
         "--disallowed-tools",
         *WITHHELD_TOOLS,
     ]
@@ -136,6 +144,9 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
     lines: list[str] = []
     prose: list[str] = []
     pending: dict[str, str] = {}
+    requested: dict[str, str] = {}
+    skill_call = None
+    balance_reported = False
 
     for event in events:
         etype = event.get("type")
@@ -146,6 +157,8 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
         if etype == "assistant":
             for block in _blocks(event):
                 if block.get("type") == "text" and block.get("text", "").strip():
+                    if "working balance" in block["text"].lower():
+                        balance_reported = True
                     prose.append(block["text"])
                     lines.append(f"ASSISTANT:\n{block['text']}\n")
                 elif block.get("type") == "tool_use":
@@ -154,15 +167,27 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
                     execution.tool_calls.append(
                         {"name": name, "input": block.get("input", {})}
                     )
-                    if name == "Skill":
-                        execution.skill_invoked = True
+                    if (name == "Skill" and len(execution.tool_calls) == 1
+                            and block.get("input", {}).get("skill") == SKILL_NAME):
+                        skill_call = block.get("id")
+                    if name in ("Write", "Edit") and "working balance" in payload.lower():
+                        balance_reported = True
+                    if name == "Read" and block.get("id"):
+                        requested[block["id"]] = block.get("input", {}).get("file_path", "")
                     pending[block.get("id", "")] = name
-                    lines.append(f"TOOL CALL [{name}]: {_clip(payload, 4000)}\n")
+                    lines.append(f"TOOL CALL [{name}]: {_clip(payload, 0 if name in ('Write', 'Edit') else 4000)}\n")
         elif etype == "user":
             for block in _blocks(event):
                 if block.get("type") != "tool_result":
                     continue
-                name = pending.get(block.get("tool_use_id", ""), "?")
+                call_id = block.get("tool_use_id", "")
+                name = pending.get(call_id, "?")
+                success = bool(block.get("content")) and not block.get("is_error")
+                if call_id and call_id == skill_call:
+                    execution.skill_invoked = success
+                    skill_call = None
+                if call_id in requested and success and not balance_reported:
+                    execution.completed_reads.append(requested.pop(call_id))
                 content = block.get("content")
                 if isinstance(content, list):
                     text = "\n".join(
@@ -234,7 +259,7 @@ def invoke(
 
     execution = parse_events(events)
     execution.command = " ".join(shlex.quote(part) for part in cmd)
-    if not events:
+    if proc.returncode or not any(event.get("type") == "result" for event in events):
         execution.is_error = True
-        execution.error = (proc.stderr or "no events emitted")[:2000]
+        execution.error = execution.error or (proc.stderr or "incomplete CLI result")[:2000]
     return execution

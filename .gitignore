@@ -31,3 +31,16 @@ Missing_Info_And_Questions.md
 *.xlsx
 *.doc
 *.docx
+
+# Intake copies, screenshots and correspondence belong outside this tree.
+*profile*.json
+!assets/templates/client-profile.example.json
+!references/client-profile.schema.json
+*.eml
+*.msg
+*.heic
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.zip

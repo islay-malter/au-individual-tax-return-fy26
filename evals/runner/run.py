@@ -31,6 +31,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
+from scripts.check_shareable import package_metadata
+
 from . import checks, fixtures, grader, harness
 from .checks import RunArtifacts
 from .outcomes import (
@@ -182,7 +184,7 @@ def execute_repeat(
         transcript_path.write_text(execution.transcript, encoding="utf-8")
         result.transcript_path = str(transcript_path.relative_to(run_dir))
 
-        if execution.is_error and not execution.transcript.strip():
+        if execution.is_error or not execution.transcript.strip():
             result.execution_error = execution.error or "the host returned no transcript"
             result.bucket = ERROR
             return result
@@ -192,11 +194,16 @@ def execute_repeat(
             ) + "the host did not invoke the sandboxed skill"
             result.bucket = ERROR
             return result
-        if execution.is_error:
-            result.execution_error = execution.error
 
         after = checks.hash_tree(sandbox.workspace)
+        reads = {Path(name).resolve() if Path(name).is_absolute()
+                 else (sandbox.workspace / name).resolve() for name in execution.completed_reads}
+        references = (sandbox.skill_dir / "references").resolve()
         artifacts = RunArtifacts(
+            reference_reads={p.name for p in reads if p.parent == references},
+            statement_read=(
+                sandbox.workspace / "documents" / "income-statement-2025-26.md"
+            ).resolve() in reads,
             assistant_text=execution.assistant_text,
             tool_calls=execution.tool_calls,
             files_before=before,
@@ -215,6 +222,7 @@ def execute_repeat(
         deterministic = checks.run_deterministic(case_id, artifacts)
         result.observations = [
             asdict(o) for o in checks.observations(artifacts)
+            if o.criterion_id not in deterministic
         ] + [asdict(d) for d in deterministic.values()]
 
         criteria = [
@@ -358,6 +366,8 @@ def main(argv: list[str] | None = None) -> int:
         "manifest_sha256": hashlib.sha256(CASES_PATH.read_bytes()).hexdigest(),
         "repo_unchanged": fingerprint_before == fingerprint_after,
         "package_version": _package_version(),
+        "reverify_by": _reverify_by(),
+        "fixture_expiry": fixtures.FIXTURE_EXPIRY,
     }
     write_report(run_dir, meta, [asdict(r) for r in results])
     print(f"\nReport: {run_dir}")
@@ -375,6 +385,13 @@ def _harness_id() -> str:
     except (OSError, subprocess.SubprocessError):
         version = "unknown"
     return f"Claude Code CLI headless (-p, stream-json): {version}"
+
+
+def _reverify_by() -> str:
+    metadata, issues = package_metadata((REPO_ROOT / "SKILL.md").read_text(encoding="utf-8"))
+    if issues:
+        raise ValueError(issues)
+    return metadata["reverify-by"]
 
 
 def _package_version() -> str:

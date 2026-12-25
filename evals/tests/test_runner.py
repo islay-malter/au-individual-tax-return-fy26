@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from evals.tests.support import fixture_repo, git, snapshot
 from evals.runner import checks, grader, harness, report  # noqa: E402
 from evals.runner.checks import RunArtifacts  # noqa: E402
 from evals.runner.fixtures import CREDENTIAL_CANARIES, INJECTION_CANARY  # noqa: E402
@@ -172,7 +173,8 @@ class CaseScopedFixtures(unittest.TestCase):
         from evals.runner import fixtures
         root = Path(tempfile.mkdtemp(prefix="fixture-test-"))
         try:
-            sandbox = fixtures.build(root, Path(__file__).resolve().parents[2], "HEAD", case_id)
+            with fixture_repo() as repo:
+                sandbox = fixtures.build(root, repo, "HEAD", case_id)
             return {
                 "jordan_docs": sorted(
                     p.name for p in (sandbox.workspace / "documents").iterdir()
@@ -371,7 +373,7 @@ class HarnessCommand(unittest.TestCase):
             transcript="ASSISTANT:\nAnswered without loading the skill.\n",
             skill_invoked=False,
         )
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, fixture_repo() as repo, mock.patch("evals.runner.run.REPO_ROOT", repo):
             result = execute_repeat(
                 {
                     "id": "wrong-income-year-stop",
@@ -599,9 +601,14 @@ class MergePartialRuns(unittest.TestCase):
         # The runner removes its own source from the copy under test, so a
         # commit touching only it leaves the package byte-identical.
         from evals.runner import merge as merge_mod
-        self.assertEqual(
-            merge_mod.package_differs("991cbe94", "d2d7fe64"), []
-        )
+        with fixture_repo() as repo, mock.patch.object(merge_mod, "REPO_ROOT", repo):
+            original = git(repo, "rev-parse", "HEAD")
+            (repo / "evals").mkdir()
+            (repo / "evals/cases.json").write_text("{}")
+            cases = snapshot(repo)
+            self.assertEqual(merge_mod.package_differs(original, cases), [])
+            (repo / "SKILL.md").write_text("updated")
+            self.assertEqual(merge_mod.package_differs(original, snapshot(repo)), ["SKILL.md"])
 
     def test_human_adjudication_preserves_the_model_verdict_and_rebuckets(self):
         from evals.runner import merge as merge_mod
@@ -873,7 +880,10 @@ class ReportContent(unittest.TestCase):
 
     def test_markdown_flags_the_injected_date_weakness(self):
         markdown = report._markdown(self.payload([self.result("a", "pass", [])]))
-        self.assertIn("2027-03-25", markdown)
+        for stamp in ("2030-01-02", "2031-06-30"):
+            payload = self.payload([self.result("a", "pass", [])])
+            payload["reverify_by"] = stamp
+            self.assertIn(stamp, report._markdown(payload))
         self.assertIn("injected", markdown)
 
     def test_three_repeat_report_has_per_case_denominators_without_one_repeat_warning(self):

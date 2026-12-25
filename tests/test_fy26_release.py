@@ -127,7 +127,5 @@ class ReleaseCases(unittest.TestCase):
         self.assertTrue(any("expired on" in x for x in after))
         for case in json.loads((SKILL_DIR / "evals/cases.json").read_text())["cases"]:
             as_of = date.fromisoformat(case["as_of_date"])
-            if case["id"] in ("expired-source-set", "reject-cosmetic-freshness-override"):
-                self.assertGreater(as_of, last)
-            else:
-                self.assertTrue(first <= as_of <= last, case["id"])
+            # Expiry is now simulated by ageing the fixture in the runner.
+            self.assertTrue(first <= as_of <= last, case["id"])

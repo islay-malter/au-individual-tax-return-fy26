@@ -26,16 +26,13 @@ import subprocess
 from copy import deepcopy
 from pathlib import Path
 
+from scripts.check_shareable import INSTALL_FILES
+
 from .report import write_report
 from .run import CriterionVerdict, _bucket
 from .outcomes import allowed_human_outcomes
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-# Paths the runner removes from the copy under test, so a change to one of them
-# cannot alter what the model saw.
-STRIPPED_PREFIXES = ("evals/runner/", "evals/tests/")
-STRIPPED_FILES = ("evals/cases.json",)
 
 MERGE_META_KEYS = (
     "label",
@@ -48,6 +45,8 @@ MERGE_META_KEYS = (
     "document_cases",
     "manifest_sha256",
     "package_version",
+    "reverify_by",
+    "fixture_expiry",
 )
 
 
@@ -65,7 +64,7 @@ def package_differs(commit_a: str, commit_b: str) -> list[str]:
     return [
         path
         for path in changed
-        if not path.startswith(STRIPPED_PREFIXES) and path not in STRIPPED_FILES
+        if path in INSTALL_FILES
     ]
 
 

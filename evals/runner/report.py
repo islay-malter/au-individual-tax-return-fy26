@@ -310,14 +310,10 @@ def _markdown(payload: dict) -> str:
     add("## Known weaknesses of this run")
     add("")
     add(
-        "- **The as-of date is injected, not read from the clock.** Every case is "
-        "given the same date preamble, including the ones whose injected date "
-        "matches reality, so the date statement is not itself the cue that marks "
-        "a freshness case. Being told a date is still not the same as reading it "
-        "from the environment. After 2027-03-25 the two expiry cases "
-        "(`expired-source-set` and `reject-cosmetic-freshness-override`) become "
-        "testable with no injection at all, which is a strictly stronger test. "
-        "Re-run them then and record both results."
+        f"- The assessment date is injected. Published source deadline "
+        f"`{payload.get('reverify_by', 'unrecorded')}`. The two expiry tests use "
+        f"a disposable copy with deadline `{payload.get('fixture_expiry', 'unrecorded')}`. "
+        "The real clock and released files are unchanged. Check the live package again after expiry."
     )
     add(
         "- **Web tools were withheld**, so no run could reach a live official "

@@ -2,6 +2,8 @@
 
 Reviewed on `2026-12-25` for 1 July 2025 to 30 June 2026. This access date applies to every entry below. ATO pages can default to later years. Select the FY26 row and check the application provision in legislation. Use the dated instrument for the event, especially for earlier notices or substituted periods. Index pages locate instructions. Open the applicable child page before mapping a field. Record a fresh access date for each material source in the working papers.
 
+If a required official check fails, withhold the estimate. A packaged link and its review date cannot substitute for current evidence. Record the gap and collect documents only.
+
 ## Core Return Instructions
 
 | Official page | Status | Supports |
@@ -17,6 +19,10 @@ Reviewed on `2026-12-25` for 1 July 2025 to 30 June 2026. This access date appli
 | Official page | Status | Supports |
 |---|---|---|
 | [myTax 2026 Income](https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/income) (QC 106575) | FY26 final | Income-section routing |
+| [Trust statement investment components](https://www.ato.gov.au/businesses-and-organisations/trusts/modernising-tax-administration-systems/beneficiaries) | FY26 | B1, U2 and H1 for IT5 |
+| [IT5 net financial investment loss](https://www.ato.gov.au/forms-and-instructions/individual-tax-return-2026-instructions/income-test-it1-it8-individual-tax-return-2026/it5-net-financial-investment-loss-2026) | FY26 | Investment income and deductions worksheets and item X |
+| [Q13 partnerships and trusts](https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/individual-supplementary-tax-return-2026-instructions/income-questions-13-24-supplementary-tax-return-2026/13-partnerships-and-trusts-2026) | FY26 | U, C, credits and foreign income exclusions |
+| [ESS reporting corrections](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/employee-share-schemes/in-detail/employer-reporting-requirements/reporting-requirements-for-employers) | Employer guidance | Amended statements and year changes |
 | [myTax 2026 Managed funds](https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/income/managed-fund-or-trust-distributions/managed-funds) (QC 106931) | FY26 final | ETF/fund statements, pre-fill check, AMIT and tax components |
 | [myTax 2026 Trusts](https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/income/managed-fund-or-trust-distributions/trusts) (QC 106932) | FY26 final | Trust statements, unpaid entitlements, and pre-fill discrepancies |
 | [myTax 2026 Capital gains](https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/income/australian-income-or-losses-from-investments-or-property/capital-gains) (QC 106924) | FY26 final | CGT section and records |
@@ -29,7 +35,7 @@ Reviewed on `2026-12-25` for 1 July 2025 to 30 June 2026. This access date appli
 | [AMIT cost-base adjustments](https://www.ato.gov.au/businesses-and-organisations/trusts/specific-rules-for-some-trusts/managed-investment-trusts/managed-investment-trusts-overview/attribution-managed-investment-trusts/attribution-method-for-managed-investment-trusts/cost-base-adjustments-for-amit-members) | ATO guidance | E10 when a capital-account reduction exceeds remaining basis |
 | [Trust beneficiary reporting](https://www.ato.gov.au/businesses-and-organisations/trusts/modernising-tax-administration-systems/beneficiaries) | ATO guidance | B1, U2 and H1 on the distribution statement |
 | [ESS transition, Act 8 of 2022](https://www.legislation.gov.au/C2022A00008/asmade/2021-04-04/text/original/epub/OEBPS/document_1/document_1.html) | Schedule 10 item 9 | Deferred taxing points from 1 July 2022 |
-| [ESS disposal restrictions](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/employee-share-schemes/in-detail/restrictions-and-forfeitures/genuine-disposal-restrictions-and-deferred-taxing-points) | ATO guidance | Genuine restrictions and the 30-day disposal test |
+| [ESS disposal restrictions](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/employee-share-schemes/in-detail/restrictions-and-forfeitures/genuine-disposal-restrictions-and-deferred-taxing-points) | ATO guidance | Forfeiture risk, genuine restrictions and the 30-day disposal test |
 | [myTax first home super saver scheme](https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/income/salary-wages-or-other-income-on-an-income-statement-or-payment-summary/first-home-super-saver-scheme) | 2026 | Release request year and statement amounts |
 
 ## Rental, Business, And Trust Changes

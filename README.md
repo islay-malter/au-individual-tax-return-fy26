@@ -8,13 +8,15 @@ This package is FY26-only. It does not lodge returns, provide tax advice, or rep
 
 ## Start here
 
-Version **0.5.0** covers 1 July 2025 to 30 June 2026. Official sources were reviewed on **25 December 2026**. Recheck them by **25 March 2027** and verify material pages when using the skill.
+Version **0.5.1** covers 1 July 2025 to 30 June 2026. Official sources were reviewed on **25 December 2026**. Recheck them by **25 March 2027** and verify material pages when using the skill.
 
-Download the [install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.0/au-individual-tax-return-fy26-v0.5.0.zip) from the [release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.0). It contains the skill and its runtime files. Maintainer tests and the evaluation runner are available in the source repository.
+Download the [install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.1/au-individual-tax-return-fy26-v0.5.1.zip) from the [release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.1). It contains the skill and its runtime files. Maintainer tests and the evaluation runner are available in the source repository.
 
 In [Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), open Plugins, choose Add and then Upload plugin. Select the ZIP and enable the skill. If you see Customize instead, open Skills and use the upload option there. For local tools see Install below.
 
-Start a fresh conversation with no documents attached.
+In Codex, give the release link above to a new chat and ask it to review and install the attached versioned ZIP. Use the named install asset. GitHub’s automatic source downloads include maintainer files. Ask Codex to verify the checksum, check for the complete folder and run the install preflight. Keep working papers in a different private folder.
+
+Start a fresh conversation with no documents attached. Never paste a password, TFN or one-time code into chat. Models can copy prompt content into tool arguments even while loading the skill. They may also echo text from a hostile document. Remove credentials, identifiers and unrelated information locally before sharing any extract. Review replies and files before sharing anything.
 
 > Use au-individual-tax-return-fy26 for my own Australian 2025-26 return. Begin with a short round of questions and build a checklist. Leave unknowns open. Use only information I provide here. Please wait for my approval before estimating anything.
 
@@ -61,7 +63,7 @@ If your harness does not read `~/.agents/skills` yet, copy the same folder to wh
 
 Restart or refresh the Agent Skills host if it does not discover the skill immediately.
 
-`agents/openai.yaml` supplies an optional display name, colour, and default prompt for hosts that read it. Hosts that ignore it lose nothing; the preflight does not require it.
+`agents/openai.yaml` supplies an optional display name, colour, and default prompt for hosts that read it. The source check permits its omission. The official ZIP inventory requires it even on hosts that ignore it.
 
 ## Safe First Use
 
@@ -82,7 +84,7 @@ Complex or uncertain residency, foreign-tax, ESS, crypto, trust, rental, busines
 
 ## Validate Before Sharing
 
-For the install ZIP, extract it and run `python3 -B scripts/check_shareable.py . --strict` inside the skill folder. The following maintainer checks require a full source checkout.
+For the install ZIP, extract it and run `python3 -B scripts/check_shareable.py . --install --strict` inside the skill folder. The following maintainer checks require a full source checkout.
 
 ```bash
 python3 -B -m unittest discover -s tests
@@ -110,21 +112,13 @@ The preflight also checks that the verification date in `SKILL.md` matches the d
 
 ## Building A Share Archive
 
-Build the bundle with `git archive` rather than zipping the folder:
+From a clean checkout of the reviewed commit, run the following command. It builds the install ZIP from the explicit file list with `git archive` and checks the paths, contents and extracted package before writing. It refuses to overwrite an existing ZIP.
 
 ```bash
-git archive --format=zip --prefix=au-individual-tax-return-fy26/ --output=../au-individual-tax-return-fy26.zip HEAD -- LICENSE README.md SKILL.md agents assets references scripts/build_file_checklist.py scripts/check_shareable.py
+python3 -B scripts/build_release.py ../au-individual-tax-return-fy26-v0.5.1.zip
 ```
 
-`git archive` writes only tracked files, so untracked local state cannot leak into a shared archive regardless of what is sitting in the working directory: no `__pycache__`, no `.DS_Store`, no `__MACOSX/` resource forks from the macOS Finder, and no `config/` or taxpayer documents. Zipping the folder by hand offers none of those guarantees.
-
-It protects against untracked state, not against a bad commit. Anything force-added to the index with `git add -f` is tracked, and `git archive` will ship it. That is why `scripts/check_shareable.py` blocks on any file under `config/`, any `*.local.json`, and any generated taxpayer output, whatever the ignore rules say. Run the preflight as well as trusting the archive.
-
-Check the result before sending it:
-
-```bash
-unzip -l ../au-individual-tax-return-fy26.zip
-```
+Review the contents manually as well. Never redistribute a used skill directory or a local taxpayer workspace.
 
 ## Licence
 

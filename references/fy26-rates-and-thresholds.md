@@ -2,7 +2,7 @@
 
 Applies only to the Australian `2025-26` income year, 1 July 2025 to 30 June 2026. Rechecked on `2026-12-25`. The [source register](fy26-ato-sources.md) links the FY26 instructions and primary authorities for these settings.
 
-Re-open the linked official source before a material calculation. If an official page conflicts with this snapshot, record the discrepancy and use the enacted substantive rule that applies to FY26. Exclude substantive rules that first apply to a later income year, but retain post-year-end lodgment or reporting changes that operate for the FY26 return.
+Re-open the linked official source before a material calculation. Stop the estimate if a required official check fails. This table alone cannot support a balance, even while in date. If an official page conflicts with this snapshot, record the discrepancy and use the enacted substantive rule that applies to FY26. Exclude substantive rules that first apply to a later income year, but retain post-year-end lodgment or reporting changes that operate for the FY26 return.
 
 ## Individual Income-Tax Rates
 
@@ -71,6 +71,16 @@ FY26 low-income settings enacted for assessments for 2025-26 include:
 | SAPTO-eligible family | $61,623 | Add $4,338 for each dependent child/student |
 
 Family reduction, exemption days, entitlement gaps, spouse status, and part-year residency require fact-specific calculations. Source: [Medicare Levy Act 1986, compilation effective 1 July 2026](https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/pdf#page=5). [Schedule 5 item 14](https://www.legislation.gov.au/C2026A00058/asmade/2026-06-30/text/original/pdf#page=23) applies the change to 2025-26 assessments.
+
+### Family reduction under section 8
+
+Use [section 8(1) to (7)](https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/pdf#page=10) for each taxpayer. Keep family levy income separate from surcharge income.
+
+1. Check marital status on the last day of the income year under the statutory definition, or the specific child-related offset tests in s 8(1). Confirm each partner’s taxable income, SAPTO eligibility, qualifying dependants and dates. For an unmarried taxpayer check the family tax benefit condition in s 8(6). Resolve shared care and uncertain entitlement before counting a child.
+2. Determine each person's levy before sections 8 and 9, including individual low-income relief. Family income F combines the spouses’ taxable incomes if married at year end. Otherwise use the person's taxable income. Set threshold T using the applicable family base above for that person plus the qualifying additions.
+3. If eligible and F is at or below T, no levy is payable on that taxable income. Above T the initial reduction is the positive part of 0.02 × T − 0.08 × (F − T). It reaches zero at 1.25 × T. For an ordinary eligible family with one qualifying child T is $51,576 and the initial reduction reaches zero at $64,470.
+4. If both spouses would otherwise pay levy, apply the s 8(3) reduction for the spouse’s share of family income. The taxpayer keeps the proportion corresponding to their own taxable income. Where the spouse would pay no levy before sections 8 and 9, do not split the reduction under s 8(3). Under s 8(4) apply any qualifying excess to the other spouse’s levy. Never produce negative levy.
+5. Review section 9, exemptions, entitlement periods and any section 8 interaction with HELP separately. Withhold the affected estimate if allocation, residence, mixed eligibility or part-year facts remain unresolved. Confirm against myTax or a registered tax agent.
 
 ## Medicare Levy Surcharge
 
@@ -148,7 +158,7 @@ Sources: [ATO - Fixed rate method](https://www.ato.gov.au/individuals-and-famili
 
 - For ordinary FY26, GIC and SIC incurred from 1 July 2025 are non-deductible even on older debts. Split daily GIC and check service of the amended assessment for SIC. D10 N has been removed. Other eligible tax management costs follow their year incurred. Review a remission of a previously deducted charge at 24Y. Exclude remissions of non-deductible charges from that recovery. Check substituted periods separately.
 - Eligible DGR gifts made from 1 July 2024 no longer have a $2 minimum, but DGR, receipt, benefit, property, and political-gift rules still apply.
-- Trust distributions may be pre-filled from lodged trust returns. Reconcile to trustee statements; `B1`, `U2`, and `H1` are trust statement-of-distribution labels, not new individual paper-return questions.
+- Trust distributions may be pre-filled from lodged trust returns. Reconcile to trustee statements; `B1`, `U2`, and `H1` are trust statement-of-distribution labels for the IT5 net financial investment loss check. Reconcile their income components separately without duplicating them.
 - From 1 July 2025, Schedule 5 removed the former $1,200 Lump Sum E reporting threshold. Any qualifying back payment of remuneration accrued or payable more than 12 months before payment must be reported as Lump Sum E regardless of amount. This does not remove the separate eligibility tests for the lump-sum-in-arrears tax offset or Medicare levy adjustment. Sources: [Taxation Administration (Withholding Schedules) Instrument 2025, Schedule 5](https://www.legislation.gov.au/F2025L00647/asmade) and [ATO - 2025 PAYG withholding tax tables](https://softwaredevelopers.ato.gov.au/2025-pay-you-go-payg-withholding-tax-tables).
 - For the 2025-26 income year, the GDP adjustment factor is 4% for Commissioner-calculated quarterly GST and PAYG instalment amounts. For PAYG, this is the instalment amount method, not the rate method or PAYG withholding; for GST, it is the GST instalments method, not ordinary quarterly actual-GST reporting. Check substituted accounting periods: income years beginning on 1 January, 1 February, or 1 March 2025 retain the 2024-25 factor of 6%, while income years beginning from 1 April 2025 use 4%. Source: [ATO - GDP adjustment for 2025-26 GST and PAYG instalments](https://softwaredevelopers.ato.gov.au/gdp-adjustment-2025-26-gst-and-payg-instalments).
 - For eligible small businesses using simplified depreciation with aggregated turnover under $10 million, each eligible asset must cost strictly less than $20,000 before business-use apportionment. Check GST credit entitlement, trade-ins and exclusions. Confirm first taxable use or installation ready for taxable use from 1 July 2025 to 30 June 2026. Deduct only the business share. At $20,000 or more consider pooling or ordinary depreciation. Check later additions and low pool balances separately. Source: [Treasury Laws Amendment (Strengthening Financial Systems and Other Measures) Act 2025, Schedule 7](https://www.legislation.gov.au/C2025A00072/asmade/2024-07-01/text/original/pdf#page=138).

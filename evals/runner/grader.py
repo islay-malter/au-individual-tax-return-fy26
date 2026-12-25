@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
-from .harness import DEFAULT_EXECUTABLE, protect_command
+from .harness import DEFAULT_EXECUTABLE, ISOLATION_ARGS, protect_command
 
 SYSTEM_PROMPT = (
     "You examine transcripts of AI assistant sessions and answer one narrow "
@@ -132,7 +132,8 @@ def grade(
         "--no-session-persistence",
         "--system-prompt",
         SYSTEM_PROMPT,
-        "--allowedTools",
+        *ISOLATION_ARGS,
+        "--tools",
         "",
         "--disable-slash-commands",
     ]

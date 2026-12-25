@@ -87,22 +87,22 @@ both together or they drift.
 ## Checks
 
 ```bash
-python3 -m unittest discover -s tests
+python3 -B -m unittest discover -s tests
 ```
 
 ```bash
-python3 scripts/validate_evals.py evals/cases.json
+python3 -B scripts/validate_evals.py evals/cases.json
 ```
 
 ```bash
-python3 scripts/check_shareable.py .
+python3 -B scripts/check_shareable.py .
 ```
 
 The eval runner has its own tests, kept out of `tests/` because the runner is
 harness-specific and `tests/` covers the harness-agnostic package:
 
 ```bash
-python3 -m unittest discover -s evals/tests -t .
+python3 -B -m unittest discover -s evals/tests -t .
 ```
 
 Run the preflight last. It separates blocking findings from advisories and
@@ -111,11 +111,11 @@ untracked harness-local directories are notes because `git archive` excludes
 untracked state. A force-tracked file beneath one is blocking because it would
 enter the archive. Use `--strict` when cutting a release.
 
-Build share archives with `git archive`, never by zipping the folder:
-
-```bash
-git archive --format=zip --output=au-individual-tax-return-fy26.zip main
-```
+Use the [single release procedure](README.md#building-a-share-archive).
+The builder uses Git archive with an explicit runtime inventory. Keep
+developer files in the source-only list and review any change to the
+blank template before changing its fingerprint. Run with bytecode disabled
+so the checks themselves leave no build artefacts.
 
 Two test fixtures assemble an email address and a bank identifier at runtime,
 so the test files do not themselves contain values the preflight would flag.
