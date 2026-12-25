@@ -1,26 +1,24 @@
 # AU Individual Tax Return FY26
 
-An Agent Skill for preparing, reviewing, or sanity-checking an Australian individual income tax return for the `2025-26` income year (year ended 30 June 2026). It uses an intake-first, evidence-reconciled workflow and is intended to support myTax preparation or accountant review.
-
-This package is FY26-only. It does not lodge returns, provide tax advice, or replace a registered tax agent.
-
-**The packaged source set expires.** The `reverify-by` date in the [`SKILL.md`](SKILL.md) frontmatter is the authoritative expiry. Past that date the skill will still run intake, evidence collection, and document organisation, but it will refuse to calculate or assert current rules until the official sources are revalidated and the dates advanced. The shareability preflight fails after the same date. This is deliberate: tax settings change, and a stale snapshot presented confidently is worse than no snapshot.
+Prepare your Australian individual tax return for 1 July 2025 to 30 June 2026.
 
 ## Start here
 
-Version **0.5.1** covers 1 July 2025 to 30 June 2026. Official sources were reviewed on **25 December 2026**. Recheck them by **25 March 2027** and verify material pages when using the skill.
+Paste this into a new Codex chat with no documents attached.
 
-Download the [install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.1/au-individual-tax-return-fy26-v0.5.1.zip) from the [release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.1). It contains the skill and its runtime files. Maintainer tests and the evaluation runner are available in the source repository.
+```text
+https://github.com/islay-malter/au-individual-tax-return-fy26
 
-In [Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), open Plugins, choose Add and then Upload plugin. Select the ZIP and enable the skill. If you see Customize instead, open Skills and use the upload option there. For local tools see Install below.
+Please review and install this skill, then use it to help me prepare my FY26 tax return.
+```
 
-In Codex, give the release link above to a new chat and ask it to review and install the attached versioned ZIP. Use the named install asset. GitHub’s automatic source downloads include maintainer files. Ask Codex to verify the checksum, check for the complete folder and run the install preflight. Keep working papers in a different private folder.
+Codex will ask a few questions and build a personalised checklist of what to gather. Never share your TFN, passwords or one-time codes.
 
-Start a fresh conversation with no documents attached. Never paste a password, TFN or one-time code into chat. Models can copy prompt content into tool arguments even while loading the skill. They may also echo text from a hostile document. Remove credentials, identifiers and unrelated information locally before sharing any extract. Review replies and files before sharing anything.
+[Using Claude or installing manually?](#install)
 
-> Use au-individual-tax-return-fy26 for my own Australian 2025-26 return. Begin with a short round of questions and build a checklist. Leave unknowns open. Use only information I provide here. Please wait for my approval before estimating anything.
+This skill helps you prepare for myTax or a registered tax agent. It does not lodge returns or provide tax advice.
 
-The checklist can be prepared in chat. Use a separate private folder if you keep working papers. Existing v1 profiles remain usable. Missing answers about separate health policies and first home super saver releases need confirmation. The foreign-assets question includes the exact A$50,000 boundary.
+**Version 0.5.1** · Sources reviewed **25 December 2026** · Recheck by **25 March 2027**. After that date, the skill can still organise evidence, but calculations must wait until the official sources are rechecked and [the skill is updated](SKILL.md).
 
 ## What This Does Differently
 
@@ -40,7 +38,11 @@ Those are the two failure modes this package is designed against. The FY26-only 
 
 ## Install
 
-The skill is harness-agnostic. It is a plain folder containing `SKILL.md` at its root, with no host-specific requirements.
+Download the [install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.1/au-individual-tax-return-fy26-v0.5.1.zip) from the [release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.1). The automatic source archives also include maintainer files.
+
+**Codex** can [get started from the repository link](#start-here). When installing, use the named ZIP, verify it against `SHA256SUMS` and run the [install check](#validate-before-sharing).
+
+In [Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), open Plugins, choose Add and then Upload plugin. Select the ZIP and enable the skill. If you see Customize instead, open Skills and use the upload option there.
 
 For local installation, extract the install ZIP or clone the repository.
 
@@ -73,6 +75,10 @@ Start with the intake and evidence checklist. Confirm the taxpayer and the `2025
 - Never commit or share `config/`, `*.local.json`, taxpayer documents, or generated assessments.
 - A private `config/client-profile.local.json` is supported only as a local, current-taxpayer file; it is ignored by Git and rejected by the shareability preflight.
 - Redact TFNs, myGov credentials, MFA codes, passwords, full bank identifiers, and unrelated identity or medical information.
+
+Models can repeat sensitive text in replies and tool calls. Redact documents locally before sharing them and review any output before passing it on.
+
+Existing v1 profiles still work. Confirm any missing answers about separate health policies and first home super saver releases. The foreign-assets question includes exactly A$50,000.
 
 See [`references/privacy-and-configuration.md`](references/privacy-and-configuration.md) before using a local profile.
 
