@@ -24,12 +24,7 @@ def blank_profile() -> dict:
 
 
 def scoped_profile() -> dict:
-    """A profile with the opening scope batch answered.
-
-    Next Intake Questions is deliberately capped at MAX_NEXT_QUESTIONS, so a
-    later-batch question only reaches the rendered output once the earlier
-    priority questions have been resolved.
-    """
+    """Synthetic case with earlier questions answered so later batches are visible."""
     profile = blank_profile()
     profile["identity"]["display_name"] = "QK"
     profile["scope"]["lodgment_path"] = "accountant"
@@ -44,17 +39,22 @@ def scoped_profile() -> dict:
     profile["household"]["private_hospital_cover"] = True
     profile["household"]["private_health_changed_during_year"] = False
     profile["household"]["medicare_exemption_or_entitlement_gap"] = False
-    for key in profile["investments_and_business"]:
-        profile["investments_and_business"][key] = False
-    profile["payg"]["payg_instalments_issued"] = False
+    for group in profile.values():
+        if isinstance(group, dict):
+            for key, value in group.items():
+                if value is None:
+                    group[key] = False
     return profile
 
 
 class ChecklistTests(unittest.TestCase):
     def test_blank_profile_asks_a_bounded_batch_without_over_requesting(self) -> None:
         output = MODULE.build(blank_profile())
-        question_lines = [line for line in output.splitlines() if line[:1].isdigit() and ". " in line]
-        self.assertLessEqual(len(question_lines), MODULE.MAX_NEXT_QUESTIONS)
+        batch = self._questions(output)
+        self.assertEqual(len(batch), 3)
+        self.assertIn("accountant", batch[0])
+        self.assertIn("tax-residency", batch[1])
+        self.assertIn("deceased", batch[2])
         self.assertIn("additional question(s) remain", output)
         self.assertNotIn("Spouse income-test details |", output)
         self.assertNotIn("Bank interest summaries |", output)
@@ -97,12 +97,56 @@ class ChecklistTests(unittest.TestCase):
         output = MODULE.build(profile)
         self.assertIn("Residency is not confirmed as full-year Australian resident", output)
 
-    def test_estimate_only_does_not_request_refund_account(self) -> None:
-        profile = blank_profile()
-        profile["scope"]["lodgment_path"] = "estimate-only"
-        profile["records"]["refund_account_available_to_lodger"] = False
+    def test_unsure_residency_stays_unresolved_without_repeating_the_question(self) -> None:
+        profile = scoped_profile()
+        profile["scope"]["residency_status"] = "unsure"
         output = MODULE.build(profile)
+        self.assertIn("Residency is not confirmed", output)
+        self.assertFalse(self._questions(output))
+
+    def test_estimate_only_does_not_request_refund_account(self) -> None:
+        profile = scoped_profile()
+        profile["scope"]["lodgment_path"] = "estimate-only"
+        for value in (False, None):
+            profile["records"]["refund_account_available_to_lodger"] = value
+            self.assertNotIn("refund-account details", MODULE.build(profile))
+
+    def test_unavailable_evidence_is_follow_up_not_another_request(self) -> None:
+        profile = scoped_profile()
+        profile["household"].update(had_spouse=True, spouse_income_details_available=False,
+                                    private_hospital_cover=False)
+        profile["records"].update(ato_prefill_status="not-available", prior_year_return_available=False,
+                                  prior_year_noa_available=False, refund_account_available_to_lodger=False)
+        output = MODULE.build(profile)
+        self.assertFalse(self._questions(output))
+        self.assertIn("pre-fill is not available", output)
+        self.assertIn("Spouse income-test details are missing", output)
+        self.assertIn("refund-account details", output)
+        for label in ("Prior-year lodged return", "Prior-year Notice of Assessment", "Super annual statement"):
+            row = next(line for line in output.splitlines() if label in line)
+            self.assertIn("Unavailable", row)
+        self.assertNotIn("| Obtain |", output)
+        self.assertNotIn("Answer the intake questions below", output)
+
+    def test_availability_unknown_then_confirmed(self) -> None:
+        profile = scoped_profile()
+        profile["household"].update(had_spouse=True, spouse_income_details_available=None)
+        profile["records"]["refund_account_available_to_lodger"] = None
+        profile["super_and_loans"]["super_statement_available"] = None
+        batch = self._questions(MODULE.build(profile))
+        self.assertEqual(len(batch), 3)
+        self.assertIn("income-test amounts", batch[0])
+        self.assertIn("refund-account details", batch[1])
+        self.assertIn("super statement", batch[2])
+        profile["household"]["spouse_income_details_available"] = True
+        profile["records"]["refund_account_available_to_lodger"] = True
+        profile["super_and_loans"]["super_statement_available"] = True
+        output = MODULE.build(profile)
+        self.assertFalse(self._questions(output))
         self.assertNotIn("refund-account details", output)
+        for label in ("Spouse income-test details", "Super annual statement"):
+            row = next(line for line in output.splitlines() if label in line)
+            self.assertIn("Confirm/reconcile", row)
 
     def test_output_is_not_overwritten_without_force(self) -> None:
         profile = blank_profile()
@@ -166,6 +210,7 @@ class ChecklistTests(unittest.TestCase):
     def test_unknown_ess_sub_facts_become_questions(self) -> None:
         profile = scoped_profile()
         profile["employee_share_plans"]["has_ess_rsus_options_or_espp"] = True
+        profile["employee_share_plans"]["had_vest_exercise_or_sale"] = None
         output = MODULE.build(profile)
         self.assertIn("vesting, exercise, or sale events", output)
 
@@ -185,7 +230,12 @@ class ChecklistTests(unittest.TestCase):
 
     @staticmethod
     def _questions(output: str) -> list[str]:
-        return [line for line in output.splitlines() if line[:1].isdigit() and ". " in line]
+        # The count of deferred questions also starts with a number.
+        return [line for line in output.splitlines() if line.partition(". ")[0].isdigit() and ". " in line]
+
+    def test_remaining_count_is_not_an_extra_request(self) -> None:
+        self.assertEqual(self._questions("1. First?\n12 additional question(s) remain. Later."),
+                         ["1. First?"])
 
     def test_display_name_does_not_occupy_a_first_batch_slot(self) -> None:
         batch = " ".join(self._questions(MODULE.build(blank_profile())))
@@ -197,16 +247,51 @@ class ChecklistTests(unittest.TestCase):
         profile = scoped_profile()
         profile["employee_share_plans"]["has_ess_rsus_options_or_espp"] = True
         profile["records"]["prior_year_return_available"] = None
+        profile["employee_share_plans"].update(had_vest_exercise_or_sale=None, retained_shares=None,
+                                               foreign_employer_or_overseas_workdays=None)
         batch = self._questions(MODULE.build(profile))
-        joined = "\n".join(batch)
-        self.assertIn("foreign employer", joined)
+        self.assertEqual(len(batch), 3)
+        self.assertIn("vesting", batch[0])
+        self.assertIn("still held", batch[1])
+        self.assertIn("foreign employer", batch[2])
+        profile["employee_share_plans"].update(had_vest_exercise_or_sale=True, retained_shares=True,
+                                               foreign_employer_or_overseas_workdays=False)
+        later = self._questions(MODULE.build(profile))
+        self.assertEqual(len(later), 1)
+        self.assertIn("prior-year lodged return", later[0].lower())
 
-        cross_border = next(i for i, q in enumerate(batch) if "foreign employer" in q)
-        hygiene = next(
-            (i for i, q in enumerate(batch) if "prior-year lodged return" in q.lower()),
-            len(batch),
-        )
-        self.assertLess(cross_border, hygiene)
+    def test_each_unknown_has_its_own_slot_across_batches(self) -> None:
+        profile = scoped_profile()
+        facts = [
+            ("investments_and_business", "has_bank_interest", "bank interest"),
+            ("investments_and_business", "has_australian_dividends", "Australian dividends"),
+            ("investments_and_business", "has_rental_property", "rental property"),
+            ("investments_and_business", "has_partnership_or_trust_income", "partnership or trust income"),
+            ("super_and_loans", "has_study_or_training_loan", "study or training loan"),
+            ("super_and_loans", "has_fhss_release", "First Home Super Saver"),
+            ("employment", "has_government_payments", "government payments"),
+            ("employment", "works_from_home", "work from home"),
+            ("deductions_and_offsets", "has_donations", "donations"),
+            ("deductions_and_offsets", "has_carried_forward_tax_losses", "tax losses"),
+        ]
+        for group, key, _ in facts:
+            profile[group][key] = None
+        for start in range(0, len(facts), 3):
+            before = copy.deepcopy(profile)
+            output = MODULE.build(profile)
+            self.assertEqual(profile, before)
+            batch = self._questions(output)
+            expected = facts[start:start + 3]
+            self.assertEqual(len(batch), len(expected))
+            remaining = len(facts) - start - len(batch)
+            if remaining:
+                self.assertIn(f"{remaining} additional question(s) remain", output)
+            else:
+                self.assertNotIn("additional question(s)", output)
+            for question, (group, key, topic) in zip(batch, expected):
+                self.assertEqual([label for _, _, label in facts if label in question], [topic])
+                profile[group][key] = False
+        self.assertFalse(self._questions(MODULE.build(profile)))
 
     def test_batch_stays_bounded_after_reprioritisation(self) -> None:
         profile = blank_profile()

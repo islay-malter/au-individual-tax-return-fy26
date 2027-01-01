@@ -1,6 +1,6 @@
 # FY26 Evidence Checklists
 
-Keep evidence already available separate from evidence still to obtain. Unknown intake facts become questions; they do not make every category mandatory.
+Use these categories to recognise relevant records. Check the authorised files and their status before asking for anything. Distinguish an inventory of possible evidence from the short list of immediate requests. Carry forward owners and availability from the current working papers. A missing fact alone does not make the entire category mandatory.
 
 ## Core Evidence
 

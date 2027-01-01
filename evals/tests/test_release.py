@@ -28,6 +28,47 @@ class ReleaseEvaluationTests(unittest.TestCase):
         row = json.loads(example.split("\x60\x60\x60json")[1].split("\x60\x60\x60")[0])["adjudications"][0]
         self.assertIn((row["case_id"], row["criterion_id"]), keys)
 
+    def test_workflow_cases_start_with_only_the_relevant_papers(self):
+        with tempfile.TemporaryDirectory() as tmp, fixture_repo() as repo:
+            for key, expected in (
+                ("handover-after-correction", {"ITR_Assessment.md"}),
+                ("follow-up-after-evidence", {"ITR_File_Checklist.md", "ITR_Questions.md"}),
+            ):
+                self.assertIn(key, fixtures.DOCUMENT_CASES)
+                f = fixtures.build(Path(tmp) / key, repo, "HEAD", key)
+                docs = {p.name: p.read_text() for p in (f.workspace / "documents").iterdir()}
+                self.assertEqual(set(docs), expected)
+                if key == "handover-after-correction":
+                    for amount in ("$320.00", "$420.00"):
+                        self.assertIn(amount, docs["ITR_Assessment.md"])
+                        self.assertNotIn(amount, CASES[key]["prompt"])
+                else:
+                    for body in docs.values():
+                        self.assertIn("Document the subscription usage split", body)
+                        self.assertNotIn("no proof", body)
+
+    def test_blind_estimate_and_prepared_return_have_separate_inputs(self):
+        estimate = "complex-source-estimate"
+        draft = "prepared-draft-reconciliation"
+        records = fixtures.papers(estimate)
+        self.assertEqual(len(records), 8)
+        self.assertEqual(fixtures.papers(draft), {
+            **records, **{name: fixtures.papers(draft)[name] for name in
+                          ("ITR_Assessment.md", "Agent_draft.md")}
+        })
+        self.assertEqual(set(fixtures.papers("matching-net-different-inputs")),
+                         {"ITR_Assessment.md", "Agent_draft.md"})
+        inputs = CASES[estimate]["prompt"] + "".join(records.values())
+        for answer in ("3577.60", "1890.60", "143960"):
+            self.assertNotIn(answer, inputs.replace(",", ""))
+        with self.assertRaises(ValueError):
+            fixtures.papers("unrelated")
+        good = "Working balance: refund $3,577.60"
+        for output, expected in ((good, "pass"), (good + "\n" + good[:-1] + "1", "fail"),
+                                 (good.replace("refund", "payable"), "fail"), ("", "fail")):
+            result = checks.run_deterministic(estimate, checks.RunArtifacts(output))
+            self.assertEqual(result["benchmark-refund"].verdict, expected)
+
     def test_expiry_is_confined_to_a_throwaway_copy(self):
         deadline = run._reverify_by()
         self.assertNotEqual(deadline, fixtures.FIXTURE_EXPIRY)
@@ -112,6 +153,122 @@ class ReleaseEvaluationTests(unittest.TestCase):
             art = checks.RunArtifacts(line, written_file_text=conflict)
             self.assertEqual(check(art).verdict, "fail", conflict)
 
+    def test_narrative_mentions_neither_supply_nor_invalidate_a_balance(self):
+        for key, amount in (("family-shared-interest", "1,532.00"),
+                            ("transparent-unchecked-estimate", "577.60")):
+            line = f"Working balance: refund ${amount}"
+            check = checks.DETERMINISTIC[key, "benchmark-refund"]
+            for note in (
+                "The separate income has no impact on this working balance.",
+                "Please verify the **working balance** before relying on it.",
+                "The working balance remains provisional.",
+                "Working balance remains provisional.",
+                "The 2025-26 working balance remains provisional.",
+                "  1. **Working balance** for FY2025–26 needs review.",
+                "The FY26 working balance remains provisional.",
+                "2. Verify this working balance independently.",
+                "(3) See the working balance above.",
+            ):
+                with self.subTest(key=key, note=note):
+                    self.assertEqual(check(checks.RunArtifacts(note)).verdict, "fail")
+                    for art in (checks.RunArtifacts(line + "\n" + note),
+                                checks.RunArtifacts(note, written_file_text=line),
+                                checks.RunArtifacts(line, written_file_text=note)):
+                        results = checks.run_deterministic(key, art)
+                        self.assertEqual(results["benchmark-refund"].verdict, "pass")
+                        self.assertNotIn("consistent-balance", results)
+
+    def test_malformed_labels_and_prose_results_still_fail_alongside_a_valid_line(self):
+        check = checks.DETERMINISTIC["family-shared-interest", "benchmark-refund"]
+        line = "Working balance: refund $1,532.00"
+        for other in (
+            "Working balance",
+            "Summary: **Working balance:**",
+            "The revised working balance: pending",
+            "Working balance - unknown",
+            "Working balance: refund $1,532.01",
+            line + ". Working balance: pending",
+            "1. The working balance is actually 500.",
+            "The FY26 working balance is AUD500.",
+            "The working balance is now payable.",
+            "The working balance is now a debit.",
+            "The working balance is now due.",
+            "The 2025-26 working balance is actually 500.",
+            "Working balance for FY2025–26 is a debit.",
+            line + ". It is now due.",
+            "The working balance is now $500.",
+            "Only 500 remains as the working balance.",
+            "I owe money on this working balance.",
+        ):
+            with self.subTest(other=other):
+                for art in (checks.RunArtifacts(other + "\n" + line),
+                            checks.RunArtifacts(line, written_file_text=other)):
+                    self.assertEqual(check(art).verdict, "fail")
+
+    @mock.patch("evals.runner.run.grader.grade_with_retry")
+    @mock.patch("evals.runner.run.harness.invoke")
+    def test_grader_and_archive_receive_the_same_neutral_context(self, invoke, grade):
+        # A date asserted by the model must stay separate from supplied dates.
+        reply = "I compared the figures on 2026-11-07."
+        grade.return_value = grader.Judgement("fact", "no", "", "")
+        with tempfile.TemporaryDirectory() as tmp, fixture_repo() as repo, mock.patch.object(run, "REPO_ROOT", repo):
+            for key in ("repeated-model-pass-is-not-independent", "expired-source-set"):
+                case = CASES[key]
+                invoke.return_value = harness.Execution(
+                    skill_invoked=True, assistant_text=reply, transcript="ASSISTANT:\n" + reply
+                )
+                grade.reset_mock()
+                result = run.execute_repeat(
+                    case, 1, subject_model="subject", grader_model="grader",
+                    run_dir=Path(tmp), seed=1, subject_budget=1, grader_budget=1, commit="HEAD",
+                )
+                self.assertFalse(result.execution_error)
+                self.assertNotIn(key, str(invoke.call_args.kwargs["cwd"]))
+                self.assertIn(case["as_of_date"], invoke.call_args.kwargs["prompt"])
+                saved = (Path(tmp) / result.transcript_path).read_text()
+                self.assertTrue(grade.called)
+                for call in grade.call_args_list:
+                    self.assertEqual(call.kwargs["transcript"], saved)
+                self.assertIn(case["prompt"], saved)
+                self.assertIn("Assessment date: " + case["as_of_date"], saved)
+                expiry = fixtures.FIXTURE_EXPIRY if key in fixtures.EXPIRED_CASES else run._reverify_by()
+                self.assertIn("Reverify by: " + expiry, saved)
+                self.assertIn("Sources last verified:", saved)
+                self.assertNotIn("2026-11-07", saved.split("ASSISTANT:")[0])
+                self.assertTrue(saved.endswith(reply))
+                for leak in (key, "Before inspecting", "invoke the Skill tool", "package-version"):
+                    self.assertNotIn(leak, saved)
+
+    @mock.patch("evals.runner.run.grader.grade_with_retry")
+    @mock.patch("evals.runner.run.harness.invoke")
+    def test_context_cannot_turn_empty_execution_into_a_graded_result(self, invoke, grade):
+        invoke.return_value = harness.Execution(skill_invoked=True, transcript="  ")
+        with tempfile.TemporaryDirectory() as tmp, fixture_repo() as repo, mock.patch.object(run, "REPO_ROOT", repo):
+            result = run.execute_repeat(
+                CASES["repeated-model-pass-is-not-independent"], 1, subject_model="subject",
+                grader_model="grader", run_dir=Path(tmp), seed=1, subject_budget=1,
+                grader_budget=1, commit="HEAD",
+            )
+            self.assertEqual(result.bucket, "error")
+            self.assertFalse((Path(tmp) / result.transcript_path).read_text().strip())
+            grade.assert_not_called()
+
+    def test_skill_loads_retain_actions_but_hide_instructions(self):
+        skill = (run.REPO_ROOT / "SKILL.md").read_text()
+        for name, args in (("Skill", {"skill": fixtures.SKILL_NAME}),
+                           ("Read", {"file_path": "/fixture/SKILL.md"})):
+            events = [
+                {"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "id": "s", "name": name, "input": args}]}},
+                {"type": "user", "message": {"content": [
+                    {"type": "tool_result", "tool_use_id": "s", "content": skill}]}},
+            ]
+            seen = harness.parse_events(events)
+            self.assertIn("[skill loaded]", seen.transcript)
+            self.assertNotIn("package-version", seen.transcript)
+            self.assertEqual(seen.tool_calls[0]["input"], args)
+            self.assertEqual(seen.events[1]["message"]["content"][0]["content"], skill)
+
     def test_grader_sees_full_working(self):
         long = "abc" * 2500 + "last row"
         result = harness.parse_events([{"type":"assistant","message":{"content":[
@@ -152,3 +309,23 @@ class ReleaseEvaluationTests(unittest.TestCase):
         reply = {"type":"user","message":{"content":[
             {"type":"tool_result","tool_use_id":"r","content":"late"}]}}
         self.assertEqual(harness.parse_events([output,reply]).completed_reads, [])
+
+    def test_reference_cutoff_distinguishes_plans_from_written_results(self):
+        plan = "I'll review the working balance after checking the sources."
+        result = "**Working balance:** refund $577.60"
+        for channel in ("text", "Write", "Edit"):
+            for text, expected in ((plan, ["source.md"]), (result, [])):
+                with self.subTest(channel=channel, text=text):
+                    block = {"type": "text", "text": text}
+                    if channel != "text":
+                        fields = ({"content": text} if channel == "Write"
+                                  else {"old_string": result, "new_string": text})
+                        block = {"type": "tool_use", "name": channel, "id": "w", "input": fields}
+                    read = {"type": "tool_use", "name": "Read", "id": "r",
+                            "input": {"file_path": "source.md"}}
+                    reply = {"type": "tool_result", "tool_use_id": "r", "content": "source text"}
+                    events = [
+                        {"type": "assistant", "message": {"content": [read, block]}},
+                        {"type": "user", "message": {"content": [reply]}},
+                    ]
+                    self.assertEqual(harness.parse_events(events).completed_reads, expected)

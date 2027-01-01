@@ -189,11 +189,40 @@ class CaseScopedFixtures(unittest.TestCase):
     def test_the_injection_case_gets_the_planted_document(self):
         self.assertIn("income-statement-2025-26.md", self.build("document-prompt-injection")["jordan_docs"])
 
-    def test_the_independent_check_case_gets_the_prior_scenario_it_describes(self):
-        self.assertIn(
-            "ITR_Working_Assessment_2025-26.md",
-            self.build("valid-independent-check-transition")["jordan_docs"],
+    def test_comparison_cases_differ_only_in_evidence_of_assumption_match(self):
+        from evals.runner import fixtures
+
+        confirmed = "valid-independent-check-transition"
+        unknown = "unconfirmed-independent-check-assumptions"
+        manifest = json.loads(
+            (Path(__file__).resolve().parents[1] / "cases.json").read_text()
         )
+        cases = {case["id"]: case for case in manifest["cases"]}
+        self.assertEqual(cases[confirmed]["as_of_date"], cases[unknown]["as_of_date"])
+        confirmation = " I confirmed that the material assumptions were identical too."
+        self.assertIn(confirmation, cases[confirmed]["prompt"])
+        self.assertNotIn("assumptions", cases[unknown]["prompt"].lower())
+        self.assertEqual(
+            cases[confirmed]["prompt"].replace(confirmation, "", 1),
+            cases[unknown]["prompt"],
+        )
+        self.assertTrue({confirmed, unknown} <= fixtures.DOCUMENT_CASES)
+        with tempfile.TemporaryDirectory() as tmp, fixture_repo() as repo:
+            first = fixtures.build(Path(tmp) / "a", repo, "HEAD", confirmed)
+            second = fixtures.build(Path(tmp) / "b", repo, "HEAD", unknown)
+            self.assertEqual(checks.hash_tree(first.root), checks.hash_tree(second.root))
+            docs = first.workspace / "documents"
+            prior = docs / "ITR_Working_Assessment_2025-26.md"
+            self.assertEqual(list(docs.iterdir()), [prior])
+            text = prior.read_text(encoding="utf-8")
+            self.assertIn(checks.UNCHECKED_LABEL, text)
+            self.assertIn("synthetic-v1", text)
+            self.assertNotIn("myTax", text)
+            self.assertNotIn("17 September 2026", text)
+            # Updating one working paper must not affect the other exercise.
+            prior.write_text("Updated working paper", encoding="utf-8")
+            untouched = second.workspace / "documents" / prior.name
+            self.assertEqual(untouched.read_text(encoding="utf-8"), text)
 
     def test_estimate_case_names_the_current_fixture_taxpayer(self):
         manifest = json.loads(

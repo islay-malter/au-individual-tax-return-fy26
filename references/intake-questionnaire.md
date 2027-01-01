@@ -1,20 +1,21 @@
 # FY26 Intake Questionnaire
 
-Use this to build a `2025-26` profile before requesting documents. Ask in short batches, beginning with scope, residency, household, and major income categories. Stop once enough facts exist to generate a useful checklist.
+Use this as a discovery guide for `2025-26`. Read the authorised records first. Start a checklist as soon as the known facts allow. Select at most three immediate requests across the reply and checklist together. A single document can replace many questions. Keep other topics for later, including any source still pending. Skip questions the records resolve.
 
 Because each batch is short, order matters. Ask in three tiers: scope facts that change how everything else is treated; then facts that move the tax outcome or open a review gate, such as residency detail, employee equity, foreign involvement, and Medicare or private-health status; then completeness and record-hygiene confirmations. A working-papers convenience such as a display name is a hygiene question, not a scope question; the checklist renders a placeholder without it.
 
 Do not request a TFN, myGov credentials, MFA codes, passwords, or full bank identifiers. A display name or initials is sufficient.
 
-## First Batch: Scope
+## Scope And Records
 
-- Display name or initials for the working papers.
 - Confirm income year `2025-26`, ended 30 June 2026.
 - Residency status: full-year Australian resident, part-year resident, foreign resident, temporary resident, or unsure.
 - Lodgment path: accountant, myTax, amendment, or estimate only.
-- Prior-year lodged return and Notice of Assessment available?
+- Is this a deceased estate or final individual return?
 - Official ATO/tax-agent pre-fill available, myTax pre-filled data only, saved myTax draft/customer copy only, or none yet?
-- Any PAYG instalments, ATO debts/payment plans, or study and training loan accounts?
+- Track PAYG instalments, ATO debts or payment plans, and study or training loan accounts separately.
+- Prior-year lodged return and assessment, if needed. Check who holds each first.
+- Optional display name or initials for the working papers.
 
 ## Household, Medicare, And Private Health
 

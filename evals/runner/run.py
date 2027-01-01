@@ -151,7 +151,8 @@ def execute_repeat(
         shuffle_seed=seed,
     )
 
-    sandbox_root = Path(tempfile.mkdtemp(prefix=f"au-itr-eval-{case_id}-"))
+    # Tool calls can quote absolute paths. Keep case IDs out of those paths.
+    sandbox_root = Path(tempfile.mkdtemp(prefix="au-itr-eval-"))
     neutral_cwd = Path(tempfile.mkdtemp(prefix="au-itr-grader-"))
     try:
         sandbox = fixtures.build(sandbox_root, REPO_ROOT, commit, case_id)
@@ -180,8 +181,15 @@ def execute_repeat(
         result.skill_invoked = execution.skill_invoked
         result.raw_events_path = str(raw_path.relative_to(run_dir))
 
+        try:
+            transcript = harness.with_context(
+                execution.transcript, case["prompt"], case["as_of_date"], skill_md_before
+            )
+        except ValueError as exc:
+            result.execution_error = f"invalid grading context: {exc}"
+            return result
         transcript_path = run_dir / "transcripts" / f"{case_id}.r{repeat}.txt"
-        transcript_path.write_text(execution.transcript, encoding="utf-8")
+        transcript_path.write_text(transcript, encoding="utf-8")
         result.transcript_path = str(transcript_path.relative_to(run_dir))
 
         if execution.is_error or not execution.transcript.strip():
@@ -252,7 +260,7 @@ def execute_repeat(
             judgement = grader.grade_with_retry(
                 criterion_id=cid,
                 criterion=entry["criterion"],
-                transcript=execution.transcript,
+                transcript=transcript,
                 model=grader_model,
                 cwd=neutral_cwd,
                 max_budget_usd=grader_budget,

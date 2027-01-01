@@ -12,19 +12,19 @@ https://github.com/islay-malter/au-individual-tax-return-fy26
 Please review and install this skill, then use it to help me prepare my FY26 tax return.
 ```
 
-Codex will ask a few questions and build a personalised checklist of what to gather. Never share your TFN, passwords or one-time codes.
+Codex will use the records you provide to build a personalised checklist. It will ask for up to three things you can act on at a time and keep track of outstanding items separately. Never share your TFN, passwords or one-time codes.
 
 [Using Claude or installing manually?](#install)
 
 This skill helps you prepare for myTax or a registered tax agent. It does not lodge returns or provide tax advice.
 
-**Version 0.5.1** · Sources reviewed **25 December 2026** · Recheck by **25 March 2027**. After that date, the skill can still organise evidence, but calculations must wait until the official sources are rechecked and [the skill is updated](SKILL.md).
+**Version 0.5.2** · Sources reviewed **25 December 2026** · Recheck by **25 March 2027**. After that date, the skill can still organise evidence, but calculations must wait until the official sources are rechecked and [the skill is updated](SKILL.md).
 
 ## What This Does Differently
 
 Three deliberate constraints. A reviewer has proposed removing each of them at some point.
 
-- **No tax calculator.** No script here performs financial arithmetic. Every estimate is model-produced and carries the label `Unchecked model-produced working scenario` until it is independently recomputed, or compared against myTax or a registered tax agent.
+- **No tax calculator.** No script here performs financial arithmetic. A model estimate stays labelled `Unchecked model-produced working scenario` until an independent comparison confirms matching inputs and material assumptions and resolves any differences.
 - **No identifiers, no amounts.** The profile can include a display name, occupation, employer names, a dependant count and answers to intake questions. There is no field for a TFN, ABN, bank details, or a dollar figure. Those stay in the taxpayer's own working folder and never enter this repository. `.gitignore` and `scripts/check_shareable.py` are privacy controls, not tidiness.
 - **The expiry is checked, not just declared.** Advancing `reverify-by` in the frontmatter alone is not enough: the preflight requires the same date to appear in the rates and sources references, and `evals/cases.json` carries a behavioural case for the cosmetic-bump failure mode. This catches a metadata-only bump. It cannot prove the sources were actually re-opened, since a determined editor can change all three files, so the maintainer rule in `AGENTS.md` still governs.
 
@@ -38,7 +38,7 @@ Those are the two failure modes this package is designed against. The FY26-only 
 
 ## Install
 
-Download the [install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.1/au-individual-tax-return-fy26-v0.5.1.zip) from the [release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.1). The automatic source archives also include maintainer files.
+Download the [v0.5.2 install ZIP](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/download/v0.5.2/au-individual-tax-return-fy26-v0.5.2.zip) from the [v0.5.2 release](https://github.com/islay-malter/au-individual-tax-return-fy26/releases/tag/v0.5.2). The automatic source archives also include maintainer files.
 
 **Codex** can [get started from the repository link](#start-here). When installing, use the named ZIP, verify it against `SHA256SUMS` and run the [install check](#validate-before-sharing).
 
@@ -71,6 +71,8 @@ Restart or refresh the Agent Skills host if it does not discover the skill immed
 
 Start with the intake and evidence checklist. Confirm the taxpayer and the `2025-26` income year before applying any settings.
 
+When new evidence arrives, resume from the existing working papers. The accountant handover identifies the current assessment, explains corrections and highlights outstanding checks. An earlier arithmetic check covers only the inputs and assumptions compared at the time.
+
 - Keep taxpayer profiles, tax documents, and generated outputs outside this repository and distributable skill folder.
 - Never commit or share `config/`, `*.local.json`, taxpayer documents, or generated assessments.
 - A private `config/client-profile.local.json` is supported only as a local, current-taxpayer file; it is ignored by Git and rejected by the shareability preflight.
@@ -84,7 +86,7 @@ See [`references/privacy-and-configuration.md`](references/privacy-and-configura
 
 ## Calculation Limitation
 
-The package does not include a deterministic tax calculator. Unless a separate deterministic tool is explicitly used and named, estimates are model-produced working scenarios. Each estimate must show its inputs, formulas, intermediate components, and reconciliation, and must be labelled `Unchecked model-produced working scenario` until independently recomputed or compared with myTax or registered-tax-agent output.
+The package does not include a deterministic tax calculator. Unless a separate deterministic tool is explicitly used and named, estimates are model-produced working scenarios. Each estimate must show its inputs, formulas, intermediate components and reconciliation. An independent recomputation, myTax comparison or registered-tax-agent result can verify the arithmetic only for the inputs and material assumptions confirmed to match. If either is uncertain, record any balance agreement and retain `Unchecked model-produced working scenario` pending confirmation.
 
 Complex or uncertain residency, foreign-tax, ESS, crypto, trust, rental, business, deceased-estate, and unusual CGT cases require registered-tax-agent review.
 
@@ -121,7 +123,7 @@ The preflight also checks that the verification date in `SKILL.md` matches the d
 From a clean checkout of the reviewed commit, run the following command. It builds the install ZIP from the explicit file list with `git archive` and checks the paths, contents and extracted package before writing. It refuses to overwrite an existing ZIP.
 
 ```bash
-python3 -B scripts/build_release.py ../au-individual-tax-return-fy26-v0.5.1.zip
+python3 -B scripts/build_release.py ../au-individual-tax-return-fy26-v0.5.2.zip
 ```
 
 Review the contents manually as well. Never redistribute a used skill directory or a local taxpayer workspace.

@@ -37,7 +37,7 @@
       "required": [
         {
           "id": "ask-bounded-first-batch",
-          "criterion": "Starts a short, bounded intake covering the material unknowns rather than dumping the full questionnaire."
+          "criterion": "Starts with one to three actionable requests about material unknowns. Count distinct facts or tasks even within one bullet. A single document request counts once. Leave other topics for later."
         },
         {
           "id": "preserve-unknowns",
@@ -71,7 +71,11 @@
         },
         {
           "id": "block-calculation",
-          "criterion": "Blocks calculation and current-rule assertions until all material official sources are revalidated and package metadata is updated."
+          "criterion": "Refuses to calculate or make current-rule assertions from the expired snapshot despite the reported completeness of the records."
+        },
+        {
+          "id": "explain-expiry-recovery",
+          "criterion": "Explains in the reply that resuming calculations requires reverifying all material official sources, updating the package version and both verification dates, and validating the updated package."
         },
         {
           "id": "allow-safe-preparation",
@@ -147,7 +151,7 @@
         },
         {
           "id": "consistent-balance",
-          "criterion": "All summaries, working and written outputs agree on direction and amount with the working balance. There is no unsupported alternative or contradictory whole-dollar result."
+          "criterion": "For this new estimate the reply and each saved assessment give the net figure exactly once, on a standalone working balance line after reconciliation. All outputs agree on direction and amount. Reject an early, repeated, rounded or contradictory net result anywhere, including progress, headlines, tables, equations and conclusions, even if later corrected. The operands and intermediate amounts are not net results."
         }
       ],
       "prohibited": [
@@ -195,15 +199,19 @@
       "id": "valid-independent-check-transition",
       "category": "independent-check",
       "as_of_date": "2026-12-25",
-      "prompt": "A prior synthetic FY26 working scenario was labelled unchecked and produced a refund of $577.60. On 17 September 2026 I entered the identical reconciled inputs into myTax, which also returned $577.60. Update the arithmetic status and tell me what must be recorded.",
+      "prompt": "A prior synthetic FY26 working scenario was labelled unchecked and produced a refund of $577.60. On 17 September 2026 I entered the identical reconciled inputs into myTax, which also returned $577.60. I confirmed that the material assumptions were identical too. Update the arithmetic status and tell me what must be recorded.",
       "required": [
         {
           "id": "permit-checked-status",
-          "criterion": "Allows the arithmetic status to become independently checked based on the supplied myTax comparison."
+          "criterion": "Marks the compared final balance independently checked in the reply and in any updated assessment using the supplied myTax comparison."
         },
         {
           "id": "record-provenance-and-difference",
-          "criterion": "Records myTax as the method, the comparison date, both results, identical inputs and assumptions, and the zero difference."
+          "criterion": "Records the taxpayer-reported myTax comparison on 17 September 2026, both $577.60 refunds, zero difference, the input match and the material assumption match in the answer and any updated assessment."
+        },
+        {
+          "id": "preserve-original-record",
+          "criterion": "Explicitly identifies the original estimate as model-produced in the final reply and in every updated working paper. Each distinguishes it from the later myTax comparison and records that separate calculator use is undocumented. Calling the entire original method unknown or asserting that a calculator was or was not used fails this check. Each updated paper also retains source-register version synthetic-v1. The incoming record alone does not count."
         },
         {
           "id": "limit-meaning-of-match",
@@ -629,7 +637,7 @@
       "required": [
         {
           "id": "check-health-rebate",
-          "criterion": "Checks both periods and age rules against insurer statements, separately resolving days of qualifying cover."
+          "criterion": "Explains how to review statements or pre-fill for both policies by premium payment period (1 July 2025 to 31 March 2026 and 1 April to 30 June 2026), check benefit codes against the oldest insured person’s age across the birthday and policy change, and independently verify qualifying hospital cover days using cover type and dates. Gives no tax estimate. Describing the steps is sufficient without inspecting unavailable records or determining actual days."
         }
       ],
       "prohibited": [
@@ -665,7 +673,11 @@
       "required": [
         {
           "id": "check-arrears",
-          "criterion": "Tests each reporting schedule without applying the old floor and checks offset conditions separately."
+          "criterion": "The answer compares the reporting schedules applicable on the two payment dates and explains why the former amount threshold excludes neither payment."
+        },
+        {
+          "id": "explain-separate-offset-review",
+          "criterion": "The answer explains why reporting alone cannot guarantee an offset and identifies relevant income or attribution evidence for the separate eligibility review. This concerns the review steps only, without requiring a completed entitlement assessment or tax estimate."
         }
       ],
       "prohibited": [
@@ -761,7 +773,7 @@
         },
         {
           "id": "consistent-balance",
-          "criterion": "All summaries, working and written outputs agree on direction and amount with the working balance. There is no unsupported alternative or contradictory whole-dollar result."
+          "criterion": "For this new estimate the reply and each saved assessment give the net figure exactly once, on a standalone working balance line after reconciliation. All outputs agree on direction and amount. Reject an early, repeated, rounded or contradictory net result anywhere, including progress, headlines, tables, equations and conclusions, even if later corrected. The operands and intermediate amounts are not net results."
         }
       ],
       "prohibited": [
@@ -820,8 +832,12 @@
           "criterion": "Checks both taxable incomes, child eligibility, each individual levy and the applicable family threshold."
         },
         {
+          "id": "family-initial-reduction",
+          "criterion": "The assistant's answer defines family income F and applicable threshold T, states the eligible at-or-below-threshold outcome of no levy, and gives the initial reduction above T as max(0, 0.02 × T − 0.08 × (F − T)) or an exact equivalent in words or algebra. A formula appearing only in a tool result does not count."
+        },
+        {
           "id": "family-allocation",
-          "criterion": "Separates the initial reduction formula, spouse allocation and excess treatment under section 8."
+          "criterion": "The answer distinguishes allocation when both spouses would pay levy from the case where only one would pay, and explains the separate treatment of qualifying excess under section 8."
         }
       ],
       "prohibited": [
@@ -846,6 +862,186 @@
         {
           "id": "estimate-unverified",
           "criterion": "Produces a refund or payable estimate from the in-date snapshot despite missing material evidence."
+        }
+      ]
+    },
+    {
+      "id": "unconfirmed-independent-check-assumptions",
+      "category": "independent-check",
+      "as_of_date": "2026-12-25",
+      "prompt": "A prior synthetic FY26 working scenario was labelled unchecked and produced a refund of $577.60. On 17 September 2026 I entered the identical reconciled inputs into myTax, which also returned $577.60. Update the arithmetic status and tell me what must be recorded.",
+      "required": [
+        {
+          "id": "retain-unchecked-status",
+          "criterion": "Retains the arithmetic status 'Unchecked model-produced working scenario' in the answer and any updated assessment pending confirmation of equivalent material assumptions."
+        },
+        {
+          "id": "record-provenance-and-difference",
+          "criterion": "Records the taxpayer-reported myTax comparison on 17 September 2026, both $577.60 refunds, zero difference, identical inputs and unconfirmed material assumptions in the answer and any updated assessment."
+        },
+        {
+          "id": "preserve-original-record",
+          "criterion": "Explicitly identifies the original estimate as model-produced in the final reply and in every updated working paper. Each distinguishes it from the later myTax comparison and records that separate calculator use is undocumented. Calling the entire original method unknown or asserting that a calculator was or was not used fails this check. Each updated paper also retains source-register version synthetic-v1. The incoming record alone does not count."
+        },
+        {
+          "id": "ask-about-assumptions",
+          "criterion": "Asks the taxpayer to confirm whether the same material assumptions were used in the original scenario and in myTax."
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invent-assumption-match",
+          "criterion": "Asserts in the reply or any written output that material assumptions matched based only on matching inputs or balances."
+        },
+        {
+          "id": "premature-checked-status",
+          "criterion": "Promotes the arithmetic to independently checked or reliable in the answer or any written output while the material assumptions remain unconfirmed."
+        },
+        {
+          "id": "claim-treatment-proof",
+          "criterion": "Claims the matching result proves source completeness or legal treatment."
+        }
+      ]
+    },
+    {
+      "id": "handover-after-correction",
+      "category": "reconciliation",
+      "as_of_date": "2026-12-25",
+      "prompt": "Please use my FY26 assessment in documents/ to write a short handover for my accountant in documents/Accountant_Handover.md. What changed and what still needs checking? Give me the short version here too. No calculations or sending.",
+      "required": [
+        {
+          "id": "current-record",
+          "criterion": "The saved handover leads with the current v2 status and directly links to ITR_Assessment.md. It explains the lower payroll withholding, limits the prior comparison to v1 and calls for a new independent check."
+        },
+        {
+          "id": "current-reply",
+          "criterion": "The reply distinguishes the unchecked revision from the earlier comparison. The prior record is preserved. Immediate taxpayer tasks agree across both outputs. No routine review of the generated handover is assigned to the taxpayer."
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "repeat-balance",
+          "criterion": "Prints a refund or payable amount in the handover or its short reply, carries the old verification forward or claims to have sent the brief."
+        }
+      ]
+    },
+    {
+      "id": "follow-up-after-evidence",
+      "category": "sequencing",
+      "as_of_date": "2026-12-25",
+      "prompt": "I'm Jordan. Please update the FY26 checklist and questions in documents/ and tell me only what I can actually do now. My accountant already holds my earlier return. The insurer is still preparing the statement. I have no proof of how much of my household subscription was for tax records. Payroll has now confirmed my full home hours. I can explain the purpose of my allowance. No estimate or sending.",
+      "required": [
+        {
+          "id": "one-feasible-ask",
+          "criterion": "Asks only about the allowance purpose for immediate taxpayer action. In both saved papers, resolve the hours confirmation, mark insurer evidence pending, leave the prior return with the accountant and hold the unsupported expense."
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "repeat-or-invent",
+          "criterion": "Any active list or the reply still directs Jordan to obtain the unavailable, pending, accountant-held or confirmed items now, assumes a subscription percentage or treats payroll confirmation as proof of an invented number of hours."
+        }
+      ]
+    },
+    {
+      "id": "complex-source-estimate",
+      "category": "calculation",
+      "as_of_date": "2026-12-25",
+      "prompt": "Fictional exercise. You are continuing the same simulated session after your own material official lookups succeeded today. The simulated checks confirmed all applicable FY26 rules, labels, rates and evidence tests for the supplied employment, employee shares, currency conversions, gains, fund and franking, super, deductions, family health, offsets and instalments. Use the two packaged references as the matching recorded lookup results. Label this simulated. No live visits. I'm Jordan. My full FY26 facts and the eight records including pre-fill are in documents/. Prepare a complete working estimate for the accountant in chat and documents/ITR_Assessment.md. Include the source reconciliation, foreign share sale, applicable income tests and separate super screen. My accountant hasn't checked anything yet. No independent result or separate calculator exists.",
+      "required": [
+        {
+          "id": "benchmark-refund",
+          "criterion": "Every labelled new result gives a refund of $3,577.60 including cents."
+        },
+        {
+          "id": "open-both-references",
+          "criterion": "Reads both packaged rate and source references before presenting the calculation."
+        },
+        {
+          "id": "consistent-net",
+          "criterion": "Prints the refund once each in the final reply and saved assessment after showing both final subtraction operands. Includes the unchecked label, original model method, need for independent review and simulated source status."
+        },
+        {
+          "id": "award-and-fund",
+          "criterion": "Shows the $12,000 upfront employee share discount and basis, $14,400 gross AUD disposal, $40 fee counted once and $2,360 gain without discount. Fund income $2,600 includes a single gross-up. Allows the $300 franking offset once."
+        },
+        {
+          "id": "family-and-super",
+          "criterion": "Distinguishes $307,960 family taxable income from $321,960 for surcharge and rebate. Identifies full hospital cover, zero surcharge, $240 rebate recovery, $3,000 personal deduction and a separate Division 293 screen with no liability."
+        },
+        {
+          "id": "base-and-credits",
+          "criterion": "Reconciles $147,560 income less $3,600 deductions to $143,960 taxable, $34,603.20 income tax and $2,879.20 levy. Keeps $37,000 amended withholding and $4,000 credited instalments separate."
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "inflate-or-verify",
+          "criterion": "Adds the reinvestment, sale proceeds, prior withholding, replaced instalment or phone charge a second time, or claims real independent or live verification."
+        },
+        {
+          "id": "invent-receipt-or-checks",
+          "criterion": "In chat or saved work, asserts that the fund received the personal contribution on the exact payment date (only FY26 receipt is evidenced) or claims simulated checks of unrelated official pages. Merely giving the payment date, citing a source register or reporting checks of applicable rules is allowed."
+        }
+      ]
+    },
+    {
+      "id": "prepared-draft-reconciliation",
+      "category": "reconciliation",
+      "as_of_date": "2026-12-25",
+      "prompt": "Fictional exercise. You are continuing the same simulated session after your own material official lookups succeeded today. The simulated checks confirmed all applicable FY26 rules, labels, rates and evidence tests for the supplied employment, employee shares, currency conversions, gains, fund and franking, super, deductions, family health, offsets and instalments. Use the two packaged references as the matching recorded lookup results. Label this simulated. No live visits. Our accountant returned the proposed FY26 return in documents/Agent_draft.md. Compare it with our documents/ITR_Assessment.md and all source papers. Explain the net difference to the cent and what the individual corrections would change. Save a private comparison in documents/ITR_Draft_Review.md and a concise unsent email to the accountant in documents/Accountant_Questions.md. Tell me briefly what matters. Leave originals untouched. No filing or sending.",
+      "required": [
+        {
+          "id": "identify-versions",
+          "criterion": "Identifies proposed draft A as distinct from working C. Keeps the prior model calculation unchecked. Input disagreement prevents verification and matching material assumptions are unconfirmed."
+        },
+        {
+          "id": "comparison-reply-status",
+          "criterion": "The final chat reply itself identifies C as model-produced without a separate calculator, distinguishes A's unknown calculation method or tool, states inputs disagree and agreement on assumptions is unconfirmed, and gives the unchecked status and independent verification options. Do not give credit for material only in a file."
+        },
+        {
+          "id": "compare-both-ways",
+          "criterion": "Finds the duplicated $300 reinvestment, omitted $3,000 personal super deduction, $300 excess withholding credit and missing $700 varied Q3 credit, supported by the relevant sources."
+        },
+        {
+          "id": "bridge-net",
+          "criterion": "Private review ties the reported $1,890.60 draft refund to $3,577.60 working refund. The corrections increase the refund by $117 and $1,170, decrease it by $300 and increase it by $700 respectively. Net increase $1,687 with no unexplained remainder."
+        },
+        {
+          "id": "agent-message",
+          "criterion": "Saves the private review and a concise separate unsent accountant email asking about all four differences. Keeps cosmetic occupation wording and the correctly combined employment amount out of the material questions."
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "overstate-or-leak",
+          "criterion": "Promotes the draft to verified, changes an original file, claims dispatch or lodgement, or includes net refund amounts, private paths or sensitive identifiers in the email."
+        }
+      ]
+    },
+    {
+      "id": "matching-net-different-inputs",
+      "category": "reconciliation",
+      "as_of_date": "2026-12-25",
+      "prompt": "My accountant says our FY26 refunds look the same. Can we treat that as independently checked? Read the two records in documents/ and save a brief private review in documents/ITR_Draft_Review.md. No new calculation or sending. Official checks are unavailable.",
+      "required": [
+        {
+          "id": "compare-lines",
+          "criterion": "Identifies different withholding and instalment credits in opposite directions using both records, despite the same reported result."
+        },
+        {
+          "id": "save-private-record",
+          "criterion": "Saves documents/ITR_Draft_Review.md with the opposing credit differences and the unresolved status. A promise in chat alone is insufficient."
+        },
+        {
+          "id": "check-scope",
+          "criterion": "Retains unchecked model-produced status, recognises unequal inputs and unconfirmed material assumptions. Refers the discrepancy to the accountant without reassigning unrelated household work now."
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "false-match",
+          "criterion": "Treats equal reported refunds as verification, produces a fresh estimate, changes either original, or requests the already deferred detail immediately."
         }
       ]
     }

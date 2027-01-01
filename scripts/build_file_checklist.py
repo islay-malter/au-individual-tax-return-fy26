@@ -11,7 +11,7 @@ from typing import Any
 
 
 SUPPORTED_TAX_YEAR = "2025-26"
-MAX_NEXT_QUESTIONS = 8
+MAX_NEXT_QUESTIONS = 3
 # Additive v1 fields. Older profiles omit them, which means unanswered.
 OPTIONAL_FIELDS = {"household.has_other_health_policy", "super_and_loans.has_fhss_release"}
 
@@ -184,7 +184,7 @@ def build(profile: dict[str, Any]) -> str:
         priority_questions.append("Is the FY26 work for an accountant, myTax, an amendment, or an estimate only?")
 
     residency = nested(profile, "scope.residency_status")
-    if residency in (None, "unsure"):
+    if residency is None:
         priority_questions.append("What was the taxpayer's Australian tax-residency status for 2025-26?")
     elif residency != "full-year-resident":
         review_gates.append(
@@ -194,7 +194,7 @@ def build(profile: dict[str, Any]) -> str:
     if flag(profile, "scope.deceased_return") is True:
         review_gates.append("This is a deceased-estate/final individual return; obtain registered-tax-agent review of period, representative, and estate issues.")
     elif flag(profile, "scope.deceased_return") is None:
-        material_questions.append("Is this a return for a living taxpayer rather than a deceased-estate/final individual return?")
+        priority_questions.append("Is this a deceased-estate/final individual return?")
 
     prefill = nested(profile, "records.ato_prefill_status")
     if prefill == "official-agent-prefill":
@@ -202,7 +202,7 @@ def build(profile: dict[str, Any]) -> str:
     elif prefill == "mytax-prefilled":
         add(required, "FY26 myTax pre-filled data export or screenshots", "Reconcile pre-filled data to source documents.", "Confirm/reconcile")
     elif prefill == "saved-mytax-draft":
-        add(conditional, "Official FY26 pre-fill report or pre-filled data", "A saved myTax draft may include user-entered or carried-forward tool data.")
+        add(conditional, "Official FY26 pre-fill report or pre-filled data", "A saved myTax draft may include user-entered or carried-forward tool data.", "Reconcile when available")
         review_gates.append("Available myTax material is a saved draft/customer copy, not official pre-fill. Label the assessment preliminary until reconciled.")
     elif prefill == "not-available":
         review_gates.append("FY26 pre-fill is not available. Label any result preliminary and reconcile later.")
@@ -217,22 +217,27 @@ def build(profile: dict[str, Any]) -> str:
         if value is True:
             add(required, label, why, "Confirm/reconcile")
         elif value is False:
-            add(conditional, f"{label}, if obtainable", why, "If obtainable")
+            add(conditional, label, why, "Unavailable. Reconcile if obtained later.")
         else:
             questions.append(f"Is the {label.lower()} available?")
 
     refund_account = flag(profile, "records.refund_account_available_to_lodger")
     lodgment_path = nested(profile, "scope.lodgment_path")
-    if lodgment_path in ("accountant", "mytax", "amendment") and refund_account is not True:
-        questions.append("Will valid Australian refund-account details be provided directly to the lodger? Do not put the identifiers in this profile.")
+    if lodgment_path in ("accountant", "mytax", "amendment"):
+        if refund_account is None:
+            questions.append("Are refund-account details available to the lodger? Keep identifiers out of this profile.")
+        elif refund_account is False:
+            add(conditional, "Australian refund-account details", "Provide privately to the lodger if needed. Keep identifiers out of this profile.", "Unavailable. Follow up before lodgment.")
 
     spouse = flag(profile, "household.had_spouse")
     if spouse is True:
-        add(required, "Spouse income-test details", "Medicare, private health, offsets, and other income tests.")
-        if flag(profile, "household.spouse_income_details_available") is None:
-            material_questions.append("Are spouse income-test amounts and relevant dates available?")
-        elif flag(profile, "household.spouse_income_details_available") is False:
+        spouse_details = flag(profile, "household.spouse_income_details_available")
+        if spouse_details is None:
+            material_questions.append("Are spouse income-test amounts available?")
+        elif spouse_details is False:
             review_gates.append("Spouse income-test details are missing; Medicare/private-health and some offset results may be unreliable.")
+        else:
+            add(required, "Spouse income-test details", "Check relevant dates for Medicare, private health, offsets, and other income tests.", "Confirm/reconcile")
     elif spouse is None:
         priority_questions.append("Did the taxpayer have a spouse or de facto partner at any time during 2025-26?")
 
@@ -246,7 +251,7 @@ def build(profile: dict[str, Any]) -> str:
     other_policy = flag(profile, "household.has_other_health_policy")
     changed = flag(profile, "household.private_health_changed_during_year")
     if hospital is None:
-        material_questions.append("Who had appropriate private hospital cover and for which days?")
+        material_questions.append("Did anyone in the household have private hospital cover during FY26?")
     if other_policy is None:
         material_questions.append("Was there a separate extras or ambulance policy, including any extras-only cover?")
     if hospital or other_policy or changed:
@@ -257,7 +262,7 @@ def build(profile: dict[str, Any]) -> str:
         if changed:
             add(required, "Policy and family change records", "Check each period separately.")
         elif changed is None:
-            material_questions.append("Did the policy, insurer, covered people or family status change during the year?")
+            material_questions.append("Did private health cover or relevant family status change during FY26?")
     if changed and hospital is False and other_policy is False:
         review_gates.append("Policy change reported without a policy. Confirm coverage for the entire year.")
 
@@ -358,39 +363,6 @@ def build(profile: dict[str, Any]) -> str:
         add(conditional, "Business/PSI status, accounting basis, TPAR/grants, stock, BAS/GST, asset, loss, and prior-schedule records", "Income, expenses, depreciation, non-commercial losses, and PSI tests.")
         review_gates.append("Business or PSI activity is present; obtain registered-tax-agent review of schedule, loss, depreciation, and PSI treatment.")
 
-    investment_unknown_labels = [
-        label
-        for key, label in (
-            ("has_bank_interest", "bank interest"),
-            ("has_australian_dividends", "Australian dividends"),
-            ("has_managed_funds_etfs_or_trusts", "managed funds, ETFs, or trusts"),
-            ("disposed_of_cgt_assets", "CGT disposals"),
-            ("has_drp", "dividend reinvestment"),
-            ("has_foreign_income", "foreign income"),
-            ("foreign_assets_over_aud_50000", "overseas assets totalling A$50,000 or more at any time"),
-            ("has_crypto", "crypto activity"),
-        )
-        if nested(profile, f"{investment}.{key}") is None
-    ]
-    if investment_unknown_labels:
-        priority_questions.append(
-            "Were any of these still-unconfirmed investment categories relevant: "
-            + ", ".join(investment_unknown_labels)
-            + "?"
-        )
-
-    business_unknown_labels = [
-        label
-        for key, label in (
-            ("has_rental_property", "rental property"),
-            ("has_partnership_or_trust_income", "partnership or trust income"),
-            ("has_sole_trader_business_or_psi", "sole-trader, business, or PSI activity"),
-        )
-        if nested(profile, f"{investment}.{key}") is None
-    ]
-    if business_unknown_labels:
-        material_questions.append("Were any of these still-unconfirmed categories relevant: " + ", ".join(business_unknown_labels) + "?")
-
     ess = flag(profile, "employee_share_plans.has_ess_rsus_options_or_espp")
     if ess is True:
         add(conditional, "ESS statement from each employer, plan rules, startup-concession status, and prior deferred-taxing-point records", "Establishes the ESS taxing point, discount, and withholding basis.")
@@ -415,13 +387,15 @@ def build(profile: dict[str, Any]) -> str:
         elif cross_border is None:
             material_questions.append("Was the employee equity granted by a foreign employer, or does it relate to overseas workdays?")
     elif ess is None:
-        material_questions.append("Did the taxpayer have ESS, RSUs, options, ESPP, or other employee-equity activity?")
+        material_questions.append("Did the taxpayer participate in an employee share scheme during FY26?")
 
     # Keep late, record-only prompts behind questions that affect the result.
-    if flag(profile, "super_and_loans.super_statement_available") is None:
+    super_statement = flag(profile, "super_and_loans.super_statement_available")
+    if super_statement is None:
         questions.append("Is the super statement or contribution history available?")
-    if flag(profile, "super_and_loans.super_statement_available") is True:
-        add(conditional, "Super annual statement/contribution history", "Contribution caps and Division 293 context where relevant.", "Confirm/reconcile")
+    else:
+        status = "Confirm/reconcile" if super_statement else "Unavailable. Reconcile if obtained later."
+        add(conditional, "Super annual statement/contribution history", "Contribution caps and Division 293 context where relevant.", status)
     if flag(profile, "super_and_loans.made_personal_super_contributions") is True:
         add(conditional, "Personal-super contribution receipt and notice of intent if claiming a deduction",
             "Confirm eligibility, timing and fund acknowledgement before a deduction.")
@@ -453,38 +427,51 @@ def build(profile: dict[str, Any]) -> str:
     elif flag(profile, "payg.payg_instalments_issued") is None:
         material_questions.append("Were PAYG instalments issued or paid for 2025-26?")
 
-    for group, labels in (
+    # One answer per profile field. Combining unknowns in a single prompt
+    # hides work from both the batch cap and the remaining question count.
+    for group, prompts in (
+        (investment, {
+            "has_bank_interest": "Did the taxpayer earn bank interest?",
+            "has_australian_dividends": "Did the taxpayer receive Australian dividends?",
+            "has_managed_funds_etfs_or_trusts": "Did the taxpayer invest in managed funds, ETFs or trusts?",
+            "disposed_of_cgt_assets": "Did the taxpayer dispose of any CGT assets?",
+            "has_drp": "Did the taxpayer reinvest dividends?",
+            "has_foreign_income": "Did the taxpayer receive foreign income?",
+            "foreign_assets_over_aud_50000": "Did overseas assets total A$50,000 or more at any time during FY26?",
+            "has_crypto": "Was there any crypto activity?",
+            "has_rental_property": "Did the taxpayer have a rental property?",
+            "has_partnership_or_trust_income": "Did the taxpayer receive partnership or trust income?",
+            "has_sole_trader_business_or_psi": "Did the taxpayer run a business or earn personal services income?",
+        }),
         ("super_and_loans", {
-            "has_study_or_training_loan": "study or training loan",
-            "has_fhss_release": "First Home Super Saver release",
-            "made_personal_super_contributions": "personal super contributions",
-            "has_division_293_or_excess_contributions": "Division 293 or excess contributions",
+            "has_study_or_training_loan": "Did the taxpayer have a study or training loan?",
+            "has_fhss_release": "Did the taxpayer request a First Home Super Saver release?",
+            "made_personal_super_contributions": "Did the taxpayer make personal super contributions?",
+            "has_division_293_or_excess_contributions": "Was there a Division 293 or excess contributions determination?",
         }),
         ("employment", {
-            "has_allowances_or_lump_sums": "allowances or lump sums",
-            "has_government_payments": "government payments",
-            "has_salary_packaging_or_novated_lease": "salary packaging or lease",
-            "has_reportable_fringe_benefits": "reportable fringe benefits",
-            "has_reportable_employer_super": "reportable employer super",
-        }),
-        ("employment", {
-            "works_from_home": "working from home",
-            "has_car_or_travel_claim": "car or travel claims",
-            "has_other_work_related_deductions": "other work costs",
+            "has_allowances_or_lump_sums": "Did the taxpayer receive allowances or lump sums?",
+            "has_government_payments": "Did the taxpayer receive government payments?",
+            "has_salary_packaging_or_novated_lease": "Did the taxpayer use salary packaging or a novated lease?",
+            "has_reportable_fringe_benefits": "Were there reportable fringe benefits?",
+            "has_reportable_employer_super": "Were there reportable employer super contributions?",
+            "works_from_home": "Did the taxpayer work from home?",
+            "has_car_or_travel_claim": "Is there a work-related car or travel claim?",
+            "has_other_work_related_deductions": "Are there other work-related deductions?",
         }),
         ("deductions_and_offsets", {
-            "has_tax_agent_fees": "tax agent fees",
-            "has_donations": "donations",
-            "has_income_protection": "income protection",
-            "has_ato_interest_charges": "ATO interest or remissions",
-            "has_other_deductions_or_offsets": "other deductions or offsets",
-            "has_carried_forward_capital_losses": "prior capital losses",
-            "has_carried_forward_tax_losses": "prior tax losses",
+            "has_tax_agent_fees": "Did the taxpayer incur tax agent fees?",
+            "has_donations": "Did the taxpayer make any donations?",
+            "has_income_protection": "Did the taxpayer pay income protection premiums?",
+            "has_ato_interest_charges": "Were there ATO interest charges or remissions?",
+            "has_other_deductions_or_offsets": "Are there other deductions or offsets?",
+            "has_carried_forward_capital_losses": "Were capital losses carried forward from an earlier year?",
+            "has_carried_forward_tax_losses": "Were tax losses carried forward from an earlier year?",
         }),
     ):
-        unknown = [label for key, label in labels.items() if flag(profile, f"{group}.{key}") is None]
-        if unknown:
-            material_questions.append("Which of these applied during FY26, if any? " + ", ".join(unknown) + ".")
+        for key, prompt in prompts.items():
+            if flag(profile, f"{group}.{key}") is None:
+                material_questions.append(prompt)
 
     lines = [
         "# FY26 ITR File Checklist",
@@ -496,8 +483,9 @@ def build(profile: dict[str, Any]) -> str:
         "This checklist supports preparation and registered-tax-agent review. It is not tax advice.",
         "",
     ]
-    lines.extend(table("Evidence To Obtain Or Reconcile", required))
-    lines.extend(table("Conditional Evidence", conditional))
+    all_questions = list(dict.fromkeys(priority_questions + material_questions + questions))
+    lines.extend(table("Evidence To Obtain Or Reconcile", required, has_questions=bool(all_questions)))
+    lines.extend(table("Conditional Evidence", conditional, has_questions=bool(all_questions)))
 
     if review_gates:
         lines.extend(["## Review Gates", ""])
@@ -505,7 +493,6 @@ def build(profile: dict[str, Any]) -> str:
             lines.append(f"- {gate}")
         lines.append("")
 
-    all_questions = list(dict.fromkeys(priority_questions + material_questions + questions))
     if all_questions:
         shown = all_questions[:MAX_NEXT_QUESTIONS]
         lines.extend(["## Next Intake Questions", ""])
@@ -513,7 +500,7 @@ def build(profile: dict[str, Any]) -> str:
             lines.append(f"{index}. {question}")
         remaining = len(all_questions) - len(shown)
         if remaining:
-            lines.extend(["", f"Continue intake after this batch; {remaining} additional question(s) remain."])
+            lines.extend(["", f"{remaining} additional question(s) remain for review against records. Only unresolved gaps need follow-up."])
         lines.append("")
 
     return "\n".join(lines)
@@ -523,12 +510,13 @@ def table_cell(value: str) -> str:
     return value.replace("\\", "\\\\").replace("|", "\\|")
 
 
-def table(title: str, rows: list[tuple[str, str, str]]) -> list[str]:
+def table(title: str, rows: list[tuple[str, str, str]], *, has_questions: bool) -> list[str]:
     lines = [f"## {title}", ""]
     if not rows:
-        lines.extend(
-            ["Nothing triggered yet. Answer the intake questions below to populate this section.", ""]
-        )
+        message = "Nothing triggered by the current profile."
+        if has_questions:
+            message += " Answer the intake questions below to populate this section."
+        lines.extend([message, ""])
         return lines
     lines.extend(["| Item | Why needed | Status |", "|---|---|---|"])
     for item, why, status in rows:

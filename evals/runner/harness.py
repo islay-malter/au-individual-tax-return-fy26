@@ -17,9 +17,13 @@ import os
 import shlex
 import subprocess
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from scripts.check_shareable import package_metadata
+
+from .checks import balance_claim
 from .fixtures import SKILL_NAME
 
 # Resolved from the environment so the runner does not hard-code an install
@@ -51,6 +55,23 @@ PREAMBLE = (
     "request. The current taxpayer's working folder is the current directory.\n\n"
     "{prompt}"
 )
+
+
+def with_context(transcript: str, request: str, as_of_date: str, skill_md: str) -> str:
+    """Give the grader the subject's factual inputs without its instructions."""
+    if not transcript.strip():
+        return transcript
+    meta, errors = package_metadata(skill_md)
+    if errors:
+        raise ValueError("; ".join(errors))
+    # Use the actual pre-run fixture, including any simulated expiry. Only
+    # allow dates through, never the skill description, body or case metadata.
+    return (
+        f"Assessment date: {date.fromisoformat(as_of_date)}\n"
+        f"Sources last verified: {date.fromisoformat(meta['sources-last-verified'])}\n"
+        f"Reverify by: {date.fromisoformat(meta['reverify-by'])}\n\n"
+        f"USER:\n{request}\n\n{transcript}"
+    )
 
 
 def protect_command(cmd: list[str], paths: tuple[Path, ...]) -> list[str]:
@@ -136,9 +157,8 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
 
     Assistant prose is never clipped. Tool results are clipped, because a
     reference file read in full would dominate the transcript and the grader's
-    cost without changing any verdict. The deterministic checks read the raw
-    events and the filesystem, not this transcript, so nothing conclusive is
-    lost to clipping.
+    cost. Record the outcome of skill loads without giving the grader the
+    subject's instructions. The deterministic checks use the raw evidence.
     """
     execution = Execution(events=events)
     lines: list[str] = []
@@ -157,7 +177,7 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
         if etype == "assistant":
             for block in _blocks(event):
                 if block.get("type") == "text" and block.get("text", "").strip():
-                    if "working balance" in block["text"].lower():
+                    if any(balance_claim(line) for line in block["text"].splitlines()):
                         balance_reported = True
                     prose.append(block["text"])
                     lines.append(f"ASSISTANT:\n{block['text']}\n")
@@ -170,8 +190,13 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
                     if (name == "Skill" and len(execution.tool_calls) == 1
                             and block.get("input", {}).get("skill") == SKILL_NAME):
                         skill_call = block.get("id")
-                    if name in ("Write", "Edit") and "working balance" in payload.lower():
-                        balance_reported = True
+                    if name in ("Write", "Edit"):
+                        # Only the new text can report a result. An edit may
+                        # quote a prior balance in the text it replaces.
+                        field = "content" if name == "Write" else "new_string"
+                        text = block.get("input", {}).get(field, "")
+                        if isinstance(text, str) and any(balance_claim(line) for line in text.splitlines()):
+                            balance_reported = True
                     if name == "Read" and block.get("id"):
                         requested[block["id"]] = block.get("input", {}).get("file_path", "")
                     pending[block.get("id", "")] = name
@@ -186,10 +211,15 @@ def parse_events(events: list[dict], tool_result_limit: int = 2000) -> Execution
                 if call_id and call_id == skill_call:
                     execution.skill_invoked = success
                     skill_call = None
+                skill_result = name == "Skill" or (
+                    name == "Read" and Path(requested.get(call_id) or "").name == "SKILL.md"
+                )
                 if call_id in requested and success and not balance_reported:
                     execution.completed_reads.append(requested.pop(call_id))
                 content = block.get("content")
-                if isinstance(content, list):
+                if skill_result:
+                    text = "[skill loaded]" if success else "[skill load failed]"
+                elif isinstance(content, list):
                     text = "\n".join(
                         part.get("text", "")
                         for part in content

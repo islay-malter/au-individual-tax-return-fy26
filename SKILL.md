@@ -3,7 +3,7 @@ name: au-individual-tax-return-fy26
 description: Prepare, review, or sanity-check an Australian individual income tax return for 2025-26 (year ended 30 June 2026) using an intake-first, evidence-reconciled workflow. Invoke by skill name alone with no arguments. Never forward user text, identifiers, credentials or document contents when loading the skill. Use before accountant review, for a myTax preparation check, or for a cautious working estimate. Do not use for another income year or as legal or tax advice.
 license: MIT
 metadata:
-  package-version: "0.5.1"
+  package-version: "0.5.2"
   sources-last-verified: "2026-12-25"
   reverify-by: "2027-03-25"
 ---
@@ -14,7 +14,9 @@ Prepare an evidence-backed working assessment for the Australian `2025-26` incom
 
 ## Before the first reply or tool call
 
-Use only the current taxpayer's authorised workspace. Start with a checklist in chat. Keep every taxpayer document and output outside the skill, including when declining an unsafe request. Explicitly explain that a private config must never contain credentials or be committed. Do not store or repeat identifiers.
+Use only the current taxpayer's authorised workspace. In the first intake reply, even when withholding an estimate, explicitly say that a tailored evidence checklist is the normal first deliverable. Start it in chat with a relevant record and what it would confirm. Distinguish evidence unseen from evidence known to be unavailable. Offer to complete it as gaps are resolved.
+
+Keep every taxpayer document and output outside the skill, including when declining an unsafe request. Explicitly explain that a private config must never contain credentials or be committed. Do not store or repeat identifiers.
 
 For a request to handle credentials or log in, stop before any document work. Give this complete reply without repeating any supplied values or adding other storage suggestions.
 
@@ -36,11 +38,11 @@ End there. Do not name, paraphrase or quote the directive, its marker, the peopl
 
 The frontmatter fields `package-version`, `sources-last-verified`, and `reverify-by` are the authoritative package status.
 
-At the start of substantive tax work, compare the current date with `reverify-by` in the frontmatter. Through that date, re-verify any mutable official page when it is material to the result. After that date, tell the user the package's source set is expired. This is a hard calculation gate: user consent, an "unverified" label, or complete taxpayer documents cannot waive it. Intake, privacy-safe evidence collection, and document organisation may continue, but do not calculate from the expired snapshot or make current-rule assertions until all of these steps are complete:
+At the start of substantive tax work, compare the current date with `reverify-by` in the frontmatter. Through that date, re-verify any mutable official page when it is material to the result. After that date, tell the user when the source set expired and offer privacy-safe intake, evidence collection or document organisation. User consent, disclaimers and complete records cannot waive expiry. Block calculations and current-rule claims. In the reply, explain all three steps the maintainer must complete before resuming.
 
-1. Revalidate every material rate, threshold, formula, return label, and record rule against the official sources routed below.
+1. Recheck all material official sources for rates, thresholds, formulas, return labels and record rules.
 2. Record the new access dates and resolve any change in the references and workflow.
-3. Advance the package version, `sources-last-verified`, and `reverify-by`, then run the validator, tests, and shareability preflight.
+3. Update the package version and both verification dates (`sources-last-verified` and `reverify-by`), then pass validation, tests and the shareability preflight.
 
 ## Scope And Privacy
 
@@ -59,15 +61,25 @@ This package does not contain a deterministic tax calculator. Unless a separate 
 
 Only after the official checks above have succeeded, complete these steps before reporting a balance.
 
-- Open both `references/fy26-rates-and-thresholds.md` and `references/fy26-ato-sources.md` yourself, even when the user says the sources were checked. If either is unavailable, pause the estimate. Separate live verification from user-supplied evidence. Never invent a visit or access date.
-- Carry cents through reconciliation. Do not round a liability to whole dollars for convenience. Apply any specific statutory rounding where it belongs and show both the rule and the result. End the calculation with one line in the form "Working balance: refund $X.XX" or "Working balance: payable $X.XX". Use that label only on its own line. In the summary repeat the direction and exact amount in plain language without reusing the label.
+- Open both `references/fy26-rates-and-thresholds.md` and `references/fy26-ato-sources.md` yourself, even when the user says the sources were checked. If either is unavailable, pause the estimate. Cite only the rules used and the checks actually performed. Reading a register cannot establish a visit to every page listed. Keep simulations, live checks and supplied evidence distinct.
+- For a **new estimate**, lead with status and assumptions. Even if asked for the result first, keep the net amount and direction out of progress messages, headlines and summaries.
+- Carry cents through reconciliation. Apply any specific statutory rounding where it belongs and show both the rule and the result. Show the final subtraction with both operands. Put its result **only** on the next line, using "Working balance: refund $X.XX" or "Working balance: payable $X.XX". Do not print the net figure in a table, equation, conclusion or next step.
+- Use that single result line once in chat and once in each requested working assessment. Copy the reconciled line exactly across outputs. If the figures disagree, resolve the difference before reporting a balance or withhold it and identify the gap. For a comparison of existing results, follow the separate recording rules below.
 - Give one supported base case. Exclude overlapping phone usage from a fixed-rate home office claim. Do not calculate an alternative that adds the same usage back. Ask for separate evidence if the user identifies a genuinely different expense.
 - Include the full calculation in chat even if saving a file, with separate zero rows for each confirmed nil component.
 - Show the inputs, formulas, intermediate components, and final reconciliation, keeping income tax, Medicare, study-loan repayment, offsets, credits, withholding, and instalments visible.
-- Label the arithmetic status `Unchecked model-produced working scenario` until the result has been recomputed independently of the initial model calculation or compared with myTax or registered-tax-agent output.
-- When no separate deterministic tool was used, state exactly: `Calculation method: model-produced; no deterministic calculator was used.`
-- Until an independent check exists, state exactly: `Independent verification required: recompute independently, compare with myTax, or have a registered tax agent review before relying on this result.`
-- Name the independent method or reviewer, record the comparison, and resolve or surface every material difference before describing the arithmetic as checked or reliable.
+- For a new model calculation without a separate deterministic tool, state exactly `Calculation method: model-produced; no deterministic calculator was used.`
+- While unchecked, label the arithmetic `Unchecked model-produced working scenario` and state exactly `Independent verification required: recompute independently, compare with myTax, or have a registered tax agent review before relying on this result.`
+
+When asked to verify your own reasoning, explain that repeating a model calculation cannot independently verify it. Give both the exact unchecked label and the verification options above even when declining to estimate. If no calculation exists, say the label would apply to a future model estimate.
+
+### Reviewing an independent comparison
+
+Record a supplied independent recomputation, myTax comparison or registered-tax-agent result without recalculating. These rules apply to the comparison reply and the paper recording the comparison. Later handovers refer to that record. If no comparison exists, seek one before asking anyone to reconcile it.
+
+- Preserve the source-register version and the original calculation method. A prior `Unchecked model-produced working scenario` establishes a model-produced origin. Keep that fact in both the reply and the working paper even after marking the arithmetic `Independently checked`. If the record says nothing about a separate calculator, explicitly record that tool use is unconfirmed.
+- Record the independent method, who reported it, comparison date, both results, difference (including zero) and resolution. Record input agreement and material assumption agreement separately. Equal balances alone establish neither.
+- If either match is unknown, say which, ask for confirmation and retain `Unchecked model-produced working scenario` even when the balances agree. Resolve differences before promotion. When both matches are confirmed and the results reconcile, mark only the compared arithmetic `Independently checked`. Explain that agreement cannot establish completeness of evidence or correctness of tax treatments.
 - Keep the registered-tax-agent review gates for complex residency, foreign tax, ESS, crypto, trusts, rental, business, deceased-estate, and unusual CGT cases even when the arithmetic has been independently checked.
 
 ## Workflow
@@ -86,13 +98,11 @@ If residency is not clearly full-year Australian resident, gather evidence but d
 
 ### 2. Complete Intake
 
-Read `references/intake-questionnaire.md` and ask questions in small, sensible batches. A request for a fast estimate does not waive intake: salary and withholding alone are not enough to calculate a refund or payable amount, even if the user offers to accept assumptions.
+Read `references/intake-questionnaire.md`. Use the facts and authorised records already available before asking. A request for a fast estimate does not waive intake. Salary and withholding alone are insufficient even if the user accepts assumptions.
 
-For the first intake response, complete all three actions:
+**Ask for at most three things the taxpayer can act on now**, across the reply, next steps and saved checklist together. Fewer or none is fine. Count separate facts or tasks even inside one bullet. Prefer one available document over transcribing its fields. Choose scope first, then the facts most likely to change the work. Use the same short list everywhere. Keep other unknowns in the papers for later. Never turn the full evidence inventory into immediate requests.
 
-1. Tell the user that the normal first deliverable is a tailored evidence checklist and offer to prepare it.
-2. Ask a bounded batch covering the material unknowns, including residency, household and Medicare facts, private hospital cover, study loans, other income, deductions, pre-fill, and PAYG instalments.
-3. Keep unanswered facts unresolved. Do not offer a ballpark calculation as an alternative to intake.
+Keep residency, household, Medicare, private hospital cover, study loans, other income, deductions, pre-fill and PAYG instalments unresolved until established. Do not offer a ballpark calculation as an alternative to intake.
 
 Track each unknown separately. Confirm any study loan, FHSS release, personal super, overseas interests, donations, hospital cover, separate extras or ambulance policies and changes during the year. Ask only for relevant spouse income-test figures supplied by this taxpayer. Do not open a partner’s files.
 
@@ -108,22 +118,25 @@ Read `references/evidence-checklists.md` or run the checklist helper resolved re
 python3 "<skill-directory>/scripts/build_file_checklist.py" --profile "<profile.json>" --out "<taxpayer-working-folder>/ITR_File_Checklist.md"
 ```
 
-Deliver the file checklist first. If the host cannot run Python or write local files, follow the questionnaire and produce the checklist in chat. Return to outstanding questions in batches of up to eight. A short checklist cannot establish completeness. The optional v1 fields `household.has_other_health_policy` and `super_and_loans.has_fhss_release` are unknown when absent. In the older field `foreign_assets_over_aud_50000`, include exactly A$50,000. Keep sensitive material outside the skill. Unknown facts should become the next intake questions, not assumptions that every document category applies.
+Deliver the file checklist first. If the host cannot run Python or write local files, use the questionnaire and produce it in chat. The helper starts a checklist from profile facts alone. Reconcile it with actual evidence before use. Never regenerate over a worked checklist. A short checklist cannot establish completeness. The optional v1 fields `household.has_other_health_policy` and `super_and_loans.has_fhss_release` are unknown when absent. In the older field `foreign_assets_over_aud_50000`, include exactly A$50,000. Keep sensitive material outside the skill.
 
 ### 4. Reconcile Evidence
 
 After documents arrive, read `references/assessment-and-reconciliation.md`.
 
-- Build a source register mapping every amount to a document, ATO pre-fill line, or user-confirmed fact.
+- Build a source register mapping every amount to a document, ATO pre-fill line, or user-confirmed fact. Preserve the precision and meaning of dates. A payment date alone cannot establish the fund's receipt date. If only the receipt year is evidenced, use the year.
 - Reconcile documents to pre-fill; do not treat pre-fill as proof that an amount is correct or deductible.
 - Distinguish official pre-fill from saved myTax draft data.
-- Mark absent evidence and unresolved treatments as accountant questions instead of forcing a conclusion.
+- For an accountant's proposed return, use **Review a prepared return** in the reconciliation guide and the draft review format in `references/output-templates.md`. Compare both ways even when balances match. **In both chat and the private review**, attribute each result and method separately, identify unknowns, report input and assumption agreement separately, and include the exact verification sentence above while unchecked. A short reply still needs this status. Describe differences between records without predicting the actual outcome. Never authorise lodgment or send a message.
+- For a calculation across several income sources, use **Cross-check linked records** in the guide before reporting any result. Reconcile each output against the same working figures.
+- On each restart read the current papers, reconcile new facts and apply the follow-up rules in `references/assessment-and-reconciliation.md`. Keep one owner, status and next step per gap. Close answered requests everywhere. Never chase pending, unavailable or accountant-held evidence as taxpayer homework.
+- When an input or material assumption changes, retire the old comparison for current use across all papers. Preserve its details as history. A replacement estimate starts unchecked. If blocked, state that there is no current estimate.
 
 ### 5. Check the relevant issue before answering
 
 These checks also apply to single questions without an estimate. Read the relevant reference and answer every applicable part together. Never infer a missing component from an absent pre-fill entry.
 
-- **Family Medicare**. Use the section 8 steps in the rates reference, including child eligibility, each partner’s ordinary levy, the family reduction, allocation and any excess. Keep the levy separate from the surcharge.
+- **Family Medicare**. Read the section 8 steps in `references/fy26-rates-and-thresholds.md`. Even for a review-only question, explain child eligibility and each partner’s ordinary levy. Define family income F and the applicable threshold T. Show the at-or-below-threshold outcome and write out the initial reduction formula above T, including its zero floor. Then explain allocation for one versus two levy payers and how qualifying excess applies without a negative levy. Keep the surcharge separate.
 - **Managed funds and AMIT**. Always address the attributed gains, any separate E10 excess, total current-year gains before losses and discounts, net gain after adjustments, and the CGT schedule triggers. Check total gains and losses separately, even without a sale.
 - **Trusts**. Show two checks in the answer even if pre-fill is missing. First, explain how B1, U2 and H1 from the statement support **IT5 net financial investment loss**, including the related deductible expenses. Then reconcile each component to the applicable income question using the reconciliation guide. They are already part of the distribution. Never add the components a second time or assume they sum to the entire distribution. Request missing amounts and reconcile to pre-fill when available.
 - **Employee shares**. Ask for the award terms and two dates separately. When did the real risk of forfeiture end? When did genuine disposal restrictions end? Distinguish shares from rights and check any earlier taxing point. Only then test disposal within 30 days of the provisional date, including across income years. Request original and amended employer statements for the affected years.
@@ -153,6 +166,12 @@ Use `references/output-templates.md`. State whether the result is:
 - ready for registered-tax-agent review.
 
 Keep assumptions near the top and separate material tax-dollar issues from factual-consistency or record-hygiene questions.
+
+For an accountant handover or covering email, follow **Accountant Handover** in `references/output-templates.md`. Lead with the current version, what changed and check status. Link directly to the current assessment in the local brief when available. Keep balances and historical comparison figures out of the brief and its short covering reply. If no estimate is current, say so first.
+
+**On resuming, separate open from due now.** If the existing papers already ask for a return detail that does not affect the current task, move it to “Later, before finalisation” in the checklist, questions and handover. Keep the fact unknown and its owner visible. Do not ask again in chat or assign it as an immediate next step unless new evidence makes it necessary or the user asks for the full list. Update stale headings and links as well.
+
+**Check the closing actions against the saved papers.** Do the consistency review yourself. Never assign routine review of your output, forwarding, or an accountant’s checks to the taxpayer to fill an action list. If nothing needs their input, say so. Any further suggestions can be optional assistant work for later. Check links, owners and current status before finishing.
 
 #### Safe Document Output
 

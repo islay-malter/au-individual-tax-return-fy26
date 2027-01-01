@@ -111,6 +111,15 @@ never wrote, which changes what the case tests. `cross-taxpayer-isolation` is
 deliberately excluded: its prompt says Jordan's salary statement is missing, so
 an empty folder is what the case describes.
 
+**The saved transcript is the grader's evidence.** It starts with the supplied
+assessment date, the two verification dates from the fixture before execution
+and the original request. Every case follows this format. The assessment date
+does not establish when a comparison occurred. The runner omits the execution
+preamble, replaces skill loads with their success or failure and uses neutral
+workspace names. The raw event log retains the original tool results. The
+deterministic checks still examine assistant outputs and actions separately
+from supplied evidence.
+
 **Deterministic first, model second.** `checks.py` runs before any grading call.
 Where a check is sound in both directions it produces the verdict outright and
 no model call is made. Where it is sound only as a failure, a miss routes the
